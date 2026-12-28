@@ -1,0 +1,579 @@
+{
+  "news-items/2026-12-22T14:50:11.000Z": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Bitcoin headline 0: up 4% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/0?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T14:50:11.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000001",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "Macro",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 0.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-22T13:39:39.000Z": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title": "Bitcoin headline 1: up 7% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/1?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T13:39:39.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000002",
+      "sentiment": "bullish",
+      "sentiment_score": 0.1,
+      "confidence": 0.5,
+      "category": "Other",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 1.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-22T10:49:43.000Z": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "title": "Bitcoin headline 2: up 8% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/2?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T10:49:43.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000003",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "Other",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 2.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-22T05:36:48.000Z": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "title": "Bitcoin headline 3: up 6% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/3?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T05:36:48.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000004",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.8,
+      "category": "Other",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 3.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-22T04:33:39.000Z": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "title": "Bitcoin headline 4: up 9% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/4?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T04:33:39.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000005",
+      "sentiment": "bullish",
+      "sentiment_score": 0.3,
+      "confidence": 0.5,
+      "category": "Macro",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 4.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-22T00:11:21.000Z": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "title": "Bitcoin headline 5: up 3% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/5?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-22T00:11:21.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000006",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.6,
+      "category": "Other",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 5.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-21T20:29:49.000Z": {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "title": "Bitcoin headline 6: up 4% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/6?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-21T20:29:49.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000007",
+      "sentiment": "bullish",
+      "sentiment_score": 0.8,
+      "confidence": 0.7,
+      "category": "Other",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 6.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-21T17:58:25.000Z": {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "title": "Bitcoin headline 7: up 9% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/7?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-21T17:58:25.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000008",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.8,
+      "category": "Institutional",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 7.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-21T14:37:55.000Z": {
+    "id": "00000000-0000-4000-8000-000000000009",
+    "title": "Bitcoin headline 8: up 2% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/8?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-21T14:37:55.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000009",
+      "sentiment": "bearish",
+      "sentiment_score": -0.3,
+      "confidence": 0.9,
+      "category": "Macro",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 8.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-21T11:45:30.000Z": {
+    "id": "00000000-0000-4000-8000-000000000010",
+    "title": "Bitcoin headline 9: up 8% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/9?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-21T11:45:30.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000010",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.9,
+      "category": "Other",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 9.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-21T05:41:43.000Z": {
+    "id": "00000000-0000-4000-8000-000000000011",
+    "title": "Bitcoin headline 10: up 3% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/10?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-21T05:41:43.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000011",
+      "sentiment": "bullish",
+      "sentiment_score": 0.7,
+      "confidence": 0.7,
+      "category": "On-chain",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 10.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T22:52:29.000Z": {
+    "id": "00000000-0000-4000-8000-000000000012",
+    "title": "Bitcoin headline 11: up 2% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/11?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T22:52:29.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000012",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "On-chain",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 11.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T20:23:10.000Z": {
+    "id": "00000000-0000-4000-8000-000000000013",
+    "title": "Bitcoin headline 12: up 1% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/12?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T20:23:10.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000013",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.6,
+      "category": "On-chain",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 12.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T16:33:44.000Z": {
+    "id": "00000000-0000-4000-8000-000000000014",
+    "title": "Bitcoin headline 13: up 3% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/13?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T16:33:44.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000014",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "Macro",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 13.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T13:19:44.000Z": {
+    "id": "00000000-0000-4000-8000-000000000015",
+    "title": "Bitcoin headline 14: up 7% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/14?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T13:19:44.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000015",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "Macro",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 14.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T09:18:28.000Z": {
+    "id": "00000000-0000-4000-8000-000000000016",
+    "title": "Bitcoin headline 15: up 2% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/15?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T09:18:28.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000016",
+      "sentiment": "bullish",
+      "sentiment_score": 0.2,
+      "confidence": 0.8,
+      "category": "Institutional",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 15.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T05:55:38.000Z": {
+    "id": "00000000-0000-4000-8000-000000000017",
+    "title": "Bitcoin headline 16: up 8% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/16?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T05:55:38.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000017",
+      "sentiment": "neutral",
+      "sentiment_score": 0,
+      "confidence": 0.5,
+      "category": "Other",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 16.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T04:52:42.000Z": {
+    "id": "00000000-0000-4000-8000-000000000018",
+    "title": "Bitcoin headline 17: up 8% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/17?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T04:52:42.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000018",
+      "sentiment": "bullish",
+      "sentiment_score": 0.6,
+      "confidence": 0.9,
+      "category": "Macro",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 17.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T02:54:18.000Z": {
+    "id": "00000000-0000-4000-8000-000000000019",
+    "title": "Bitcoin headline 18: up 3% in “thin” trading – stocks flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/18?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T02:54:18.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000019",
+      "sentiment": "bearish",
+      "sentiment_score": -0.7,
+      "confidence": 0.7,
+      "category": "On-chain",
+      "themes": [
+        "Theme one",
+        "Theme two"
+      ],
+      "summary": "What happened, 18.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "news-items/2026-12-20T00:35:34.000Z": {
+    "id": "00000000-0000-4000-8000-000000000020",
+    "title": "Bitcoin headline 19: up 4% in “thin” trading – S&P flat",
+    "source_name": "NewsBTC",
+    "source_url": "https://news.example/19?utm_source=rss_feed&utm_medium=rss",
+    "published_at": "2026-12-20T00:35:34.000Z",
+    "fetched_at": "2026-12-22T15:04:35.507Z",
+    "tags": [
+      "BTC"
+    ],
+    "language": "en",
+    "classification": {
+      "news_item_id": "00000000-0000-4000-8000-000000000020",
+      "sentiment": "bearish",
+      "sentiment_score": -0.6,
+      "confidence": 0.6,
+      "category": "On-chain",
+      "themes": [
+        "Theme one"
+      ],
+      "summary": "What happened, 19.",
+      "model_id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "classified_at": "2026-12-22T15:04:35.507Z"
+    },
+    "ttl": 1800543875
+  },
+  "requests": [
+    {
+      "modelId": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "system": [
+        {
+          "text": "You are a Bitcoin market analyst. You respond with valid JSON arrays only — no markdown fences, no explanation, no trailing text."
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "text": "Classify each Bitcoin news headline below.\n\nReturn a JSON array. Each element must have exactly these fields:\n  news_item_id  — the id string from the input\n  sentiment     — \"bullish\" | \"bearish\" | \"neutral\"\n  sentiment_score — number from -1.0 (max bearish) to +1.0 (max bullish)\n  confidence    — number from 0.0 to 1.0\n  category      — \"Regulation\" | \"Macro\" | \"On-chain\" | \"Technical\" | \"Institutional\" | \"Other\"\n  themes        — string array of 1–3 key themes\n  summary       — ≤150 char neutral summary of the article\n\nHeadlines:\n1. id=\"00000000-0000-4000-8000-000000000001\" headline=\"Bitcoin headline 0: up 4% in “thin” trading – stocks flat\"\n2. id=\"00000000-0000-4000-8000-000000000002\" headline=\"Bitcoin headline 1: up 7% in “thin” trading – S&P flat\"\n3. id=\"00000000-0000-4000-8000-000000000003\" headline=\"Bitcoin headline 2: up 8% in “thin” trading – stocks flat\"\n4. id=\"00000000-0000-4000-8000-000000000004\" headline=\"Bitcoin headline 3: up 6% in “thin” trading – S&P flat\"\n5. id=\"00000000-0000-4000-8000-000000000005\" headline=\"Bitcoin headline 4: up 9% in “thin” trading – stocks flat\"\n6. id=\"00000000-0000-4000-8000-000000000006\" headline=\"Bitcoin headline 5: up 3% in “thin” trading – S&P flat\"\n7. id=\"00000000-0000-4000-8000-000000000007\" headline=\"Bitcoin headline 6: up 4% in “thin” trading – stocks flat\"\n8. id=\"00000000-0000-4000-8000-000000000008\" headline=\"Bitcoin headline 7: up 9% in “thin” trading – S&P flat\"\n9. id=\"00000000-0000-4000-8000-000000000009\" headline=\"Bitcoin headline 8: up 2% in “thin” trading – stocks flat\"\n10. id=\"00000000-0000-4000-8000-000000000010\" headline=\"Bitcoin headline 9: up 8% in “thin” trading – S&P flat\""
+            }
+          ]
+        }
+      ],
+      "inferenceConfig": {
+        "maxTokens": 2048,
+        "temperature": 0.1
+      }
+    },
+    {
+      "modelId": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "system": [
+        {
+          "text": "You are a Bitcoin market analyst. You respond with valid JSON arrays only — no markdown fences, no explanation, no trailing text."
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "text": "Classify each Bitcoin news headline below.\n\nReturn a JSON array. Each element must have exactly these fields:\n  news_item_id  — the id string from the input\n  sentiment     — \"bullish\" | \"bearish\" | \"neutral\"\n  sentiment_score — number from -1.0 (max bearish) to +1.0 (max bullish)\n  confidence    — number from 0.0 to 1.0\n  category      — \"Regulation\" | \"Macro\" | \"On-chain\" | \"Technical\" | \"Institutional\" | \"Other\"\n  themes        — string array of 1–3 key themes\n  summary       — ≤150 char neutral summary of the article\n\nHeadlines:\n1. id=\"00000000-0000-4000-8000-000000000011\" headline=\"Bitcoin headline 10: up 3% in “thin” trading – stocks flat\"\n2. id=\"00000000-0000-4000-8000-000000000012\" headline=\"Bitcoin headline 11: up 2% in “thin” trading – S&P flat\"\n3. id=\"00000000-0000-4000-8000-000000000013\" headline=\"Bitcoin headline 12: up 1% in “thin” trading – stocks flat\"\n4. id=\"00000000-0000-4000-8000-000000000014\" headline=\"Bitcoin headline 13: up 3% in “thin” trading – S&P flat\"\n5. id=\"00000000-0000-4000-8000-000000000015\" headline=\"Bitcoin headline 14: up 7% in “thin” trading – stocks flat\"\n6. id=\"00000000-0000-4000-8000-000000000016\" headline=\"Bitcoin headline 15: up 2% in “thin” trading – S&P flat\"\n7. id=\"00000000-0000-4000-8000-000000000017\" headline=\"Bitcoin headline 16: up 8% in “thin” trading – stocks flat\"\n8. id=\"00000000-0000-4000-8000-000000000018\" headline=\"Bitcoin headline 17: up 8% in “thin” trading – S&P flat\"\n9. id=\"00000000-0000-4000-8000-000000000019\" headline=\"Bitcoin headline 18: up 3% in “thin” trading – stocks flat\"\n10. id=\"00000000-0000-4000-8000-000000000020\" headline=\"Bitcoin headline 19: up 4% in “thin” trading – S&P flat\""
+            }
+          ]
+        }
+      ],
+      "inferenceConfig": {
+        "maxTokens": 2048,
+        "temperature": 0.1
+      }
+    }
+  ]
+}

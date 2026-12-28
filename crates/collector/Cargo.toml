@@ -1,0 +1,31 @@
+[package]
+name = "collector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "collector"
+path = "src/main.rs"
+
+[dependencies]
+aws-config = { version = "1.15", default-features = false }
+aws-sdk-bedrockruntime = { version = "1.161", default-features = false, features = ["behavior-version-latest", "default-https-client", "rt-tokio"] }
+aws-sdk-secretsmanager = { version = "1.133", default-features = false, features = ["behavior-version-latest", "default-https-client", "rt-tokio"] }
+domain.workspace = true
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+jiff.workspace = true
+lambda_runtime = { version = "1.5", default-features = false, features = ["tracing"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+serde.workspace = true
+serde_json.workspace = true
+sources.workspace = true
+store.workspace = true
+thiserror = "2"
+tokio.workspace = true
+tracing.workspace = true
+uuid = { version = "1.29", default-features = false, features = ["std", "v5"] }
+
+[lints]
+workspace = true

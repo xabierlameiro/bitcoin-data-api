@@ -1,0 +1,1634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bitcoin snapshot",
+  "type": "object",
+  "properties": {
+    "confluence": {
+      "$ref": "#/$defs/Confluence"
+    },
+    "cycle": {
+      "$ref": "#/$defs/Cycle"
+    },
+    "derivatives": {
+      "$ref": "#/$defs/Derivatives"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "history": {
+      "$ref": "#/$defs/History"
+    },
+    "institutional": {
+      "$ref": "#/$defs/Institutional"
+    },
+    "macro": {
+      "$ref": "#/$defs/Economy"
+    },
+    "news": {
+      "$ref": "#/$defs/News"
+    },
+    "onchain": {
+      "$ref": "#/$defs/Onchain"
+    },
+    "prediction": {
+      "$ref": "#/$defs/Prediction"
+    },
+    "price": {
+      "$ref": "#/$defs/Price"
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceCredit"
+      }
+    },
+    "technical": {
+      "$ref": "#/$defs/Technical"
+    },
+    "trend": {
+      "$ref": "#/$defs/Section"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "price",
+    "trend",
+    "confluence",
+    "institutional",
+    "macro",
+    "onchain",
+    "derivatives",
+    "technical",
+    "cycle",
+    "news",
+    "prediction",
+    "history",
+    "sources"
+  ],
+  "$defs": {
+    "Article": {
+      "type": "object",
+      "properties": {
+        "published_at": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "sentiment": {
+          "description": "Null when the headline has not been classified.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "description": "Where it was found. Null when it was the outlet itself.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "publisher",
+        "source",
+        "published_at",
+        "sentiment"
+      ]
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ComponentId"
+        },
+        "score": {
+          "description": "Null when the component had no data. It then has no weight either.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "weight_pct": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "id",
+        "weight_pct",
+        "score"
+      ]
+    },
+    "ComponentId": {
+      "type": "string",
+      "enum": [
+        "price_momentum",
+        "etf_flow",
+        "fed_liquidity",
+        "exchange_supply",
+        "leverage",
+        "stablecoin_supply"
+      ]
+    },
+    "Confluence": {
+      "type": "object",
+      "properties": {
+        "agreeing": {
+          "description": "Signals on the side of the verdict.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "conviction_pct": {
+          "description": "Weighted score without its sign, out of 100.",
+          "type": "number",
+          "format": "double"
+        },
+        "direction": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "informed": {
+          "description": "Signals that had data.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "is_high": {
+          "description": "At least four signals on the side of the verdict.",
+          "type": "boolean"
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "direction",
+        "conviction_pct",
+        "is_high",
+        "agreeing",
+        "informed",
+        "total",
+        "signals"
+      ]
+    },
+    "Cycle": {
+      "type": "object",
+      "properties": {
+        "days_since_halving": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "days_to_halving": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "last_halving": {
+          "type": "string"
+        },
+        "last_halving_block": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "next_fomc": {
+          "description": "Null once the list of meetings runs out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next_halving": {
+          "description": "Estimated at ten minutes a block.",
+          "type": "string"
+        },
+        "next_halving_block": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "progress_pct": {
+          "type": "number",
+          "format": "double"
+        },
+        "rise_from_low": {
+          "description": "Above the lowest daily close of the last 365 days.",
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "last_halving",
+        "last_halving_block",
+        "days_since_halving",
+        "next_halving",
+        "next_halving_block",
+        "days_to_halving",
+        "progress_pct",
+        "rise_from_low",
+        "next_fomc"
+      ]
+    },
+    "Derivatives": {
+      "type": "object",
+      "properties": {
+        "funding_annualised": {
+          "$ref": "#/$defs/Reading"
+        },
+        "funding_rate": {
+          "$ref": "#/$defs/Reading"
+        },
+        "implied_volatility_30d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "next_funding_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skew_25d_1m": {
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "funding_rate",
+        "funding_annualised",
+        "next_funding_at",
+        "implied_volatility_30d",
+        "skew_25d_1m"
+      ]
+    },
+    "DirectionRecord": {
+      "type": "object",
+      "properties": {
+        "baseline_call": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "baseline_pct": {
+          "description": "Always saying `baseline_call` over the same days.",
+          "type": "number",
+          "format": "double"
+        },
+        "beats_baseline": {
+          "type": "boolean"
+        },
+        "calls": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "right_pct": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "calls",
+        "right_pct",
+        "baseline_pct",
+        "baseline_call",
+        "beats_baseline"
+      ]
+    },
+    "Economy": {
+      "type": "object",
+      "properties": {
+        "cpi_yoy": {
+          "$ref": "#/$defs/Reading"
+        },
+        "dollar_btc_correlation": {
+          "description": "Daily returns over the last 30 sessions both traded.",
+          "$ref": "#/$defs/Reading"
+        },
+        "dollar_index": {
+          "description": "Our own, against seven currencies. 2 January 2026 = 100.",
+          "$ref": "#/$defs/Reading"
+        },
+        "dollar_index_change_1d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fed_effective": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fed_target_high": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fed_target_low": {
+          "$ref": "#/$defs/Reading"
+        },
+        "gold": {
+          "$ref": "#/$defs/Reading"
+        },
+        "m2": {
+          "$ref": "#/$defs/Reading"
+        },
+        "m2_yoy": {
+          "$ref": "#/$defs/Reading"
+        },
+        "net_liquidity": {
+          "$ref": "#/$defs/Reading"
+        },
+        "net_liquidity_change_7d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "net_liquidity_change_7d_pct": {
+          "$ref": "#/$defs/Reading"
+        },
+        "ten_year_yield": {
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "fed_target_low",
+        "fed_target_high",
+        "fed_effective",
+        "net_liquidity",
+        "net_liquidity_change_7d",
+        "net_liquidity_change_7d_pct",
+        "m2",
+        "m2_yoy",
+        "dollar_index",
+        "dollar_index_change_1d",
+        "gold",
+        "ten_year_yield",
+        "cpi_yoy",
+        "dollar_btc_correlation"
+      ]
+    },
+    "Forecast": {
+      "type": "object",
+      "properties": {
+        "cited": {
+          "description": "Written by the model, in English.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contradicts_confluence": {
+          "description": "The confluence points the other way.",
+          "type": "boolean"
+        },
+        "data_from": {
+          "description": "Instant of the data the model was given.",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "is_overtaken": {
+          "description": "The price has already left the 7-day range.",
+          "type": "boolean"
+        },
+        "made_at": {
+          "type": "string"
+        },
+        "price_then_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "risks": {
+          "description": "Written by the model, in English.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stated_confidence_pct": {
+          "type": "number",
+          "format": "double"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Target"
+          }
+        }
+      },
+      "required": [
+        "made_at",
+        "data_from",
+        "price_then_usd",
+        "direction",
+        "stated_confidence_pct",
+        "targets",
+        "cited",
+        "risks",
+        "is_overtaken",
+        "contradicts_confluence"
+      ]
+    },
+    "Fund": {
+      "type": "object",
+      "properties": {
+        "flow": {
+          "$ref": "#/$defs/Reading"
+        },
+        "flow_usd": {
+          "$ref": "#/$defs/Reading"
+        },
+        "holdings": {
+          "$ref": "#/$defs/Reading"
+        },
+        "holdings_usd": {
+          "$ref": "#/$defs/Reading"
+        },
+        "ticker": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticker",
+        "holdings",
+        "holdings_usd",
+        "flow",
+        "flow_usd"
+      ]
+    },
+    "History": {
+      "description": "A null series could not be read.",
+      "type": "object",
+      "properties": {
+        "dollar_index": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "etf_flow": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "exchange_netflow": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "fed_liquidity": {
+          "description": "Published weekly. Each day carries the figure known on that day.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "funding_rate": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "m2_yoy": {
+          "description": "Published monthly. Each day carries the figure known on that day.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "mvrv": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        },
+        "price": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "price",
+        "etf_flow",
+        "dollar_index",
+        "mvrv",
+        "exchange_netflow",
+        "fed_liquidity",
+        "m2_yoy",
+        "funding_rate"
+      ]
+    },
+    "HorizonRecord": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "direction": {
+          "description": "Null while no directional call has been settled.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DirectionRecord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "predictions": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "range": {
+          "description": "Null while nothing has been settled.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RangeRecord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settled": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "days",
+        "predictions",
+        "settled",
+        "direction",
+        "range"
+      ]
+    },
+    "Institutional": {
+      "type": "object",
+      "properties": {
+        "funds": {
+          "description": "Largest holder first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fund"
+          }
+        },
+        "holdings": {
+          "$ref": "#/$defs/Reading"
+        },
+        "liquidations_long": {
+          "description": "Forced closes in BTC perpetuals over the previous UTC day.",
+          "$ref": "#/$defs/Reading"
+        },
+        "liquidations_short": {
+          "$ref": "#/$defs/Reading"
+        },
+        "liquidations_total": {
+          "$ref": "#/$defs/Reading"
+        },
+        "net_flow": {
+          "$ref": "#/$defs/Reading"
+        },
+        "net_flow_usd": {
+          "$ref": "#/$defs/Reading"
+        },
+        "other_funds_flow": {
+          "description": "Flow in the source's total that no listed fund accounts for.",
+          "$ref": "#/$defs/Reading"
+        },
+        "other_funds_flow_usd": {
+          "$ref": "#/$defs/Reading"
+        },
+        "session": {
+          "description": "Trading session the flows belong to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessions_behind": {
+          "description": "Weekdays ended since that session. Market holidays count as sessions.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "session",
+        "sessions_behind",
+        "net_flow",
+        "net_flow_usd",
+        "holdings",
+        "funds",
+        "other_funds_flow",
+        "other_funds_flow_usd",
+        "liquidations_long",
+        "liquidations_short",
+        "liquidations_total"
+      ]
+    },
+    "MissingReason": {
+      "oneOf": [
+        {
+          "description": "The store could not be read, or held something unreadable.",
+          "type": "string",
+          "const": "read_failed"
+        },
+        {
+          "description": "Nothing has been collected yet, or this field was not.",
+          "type": "string",
+          "const": "not_collected"
+        },
+        {
+          "description": "The source did not answer when it was last asked.",
+          "type": "string",
+          "const": "source_unavailable"
+        },
+        {
+          "description": "The source answered with a figure that cannot be true.",
+          "type": "string",
+          "const": "implausible_source"
+        },
+        {
+          "description": "The calculation needs a longer series than there is.",
+          "type": "string",
+          "const": "insufficient_history"
+        }
+      ]
+    },
+    "News": {
+      "type": "object",
+      "properties": {
+        "bias": {
+          "description": "Null below eight classified headlines: too few to mean anything.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "classified": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "fear_and_greed": {
+          "$ref": "#/$defs/Reading"
+        },
+        "headlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Article"
+          }
+        }
+      },
+      "required": [
+        "fear_and_greed",
+        "bias",
+        "classified",
+        "headlines"
+      ]
+    },
+    "Onchain": {
+      "type": "object",
+      "properties": {
+        "difficulty": {
+          "$ref": "#/$defs/Reading"
+        },
+        "exchange_netflow_1d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "exchange_netflow_7d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "exchange_reserve": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fee_economy": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fee_half_hour": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fee_minimum": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fee_next_block": {
+          "$ref": "#/$defs/Reading"
+        },
+        "fee_one_hour": {
+          "$ref": "#/$defs/Reading"
+        },
+        "hash_rate": {
+          "$ref": "#/$defs/Reading"
+        },
+        "hash_rate_ema_30d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "hash_rate_ema_60d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mean_price_365d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mean_price_90d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mempool_fees": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mempool_size": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mvrv": {
+          "$ref": "#/$defs/Reading"
+        },
+        "mvrv_deviation": {
+          "description": "Distance from its own 90-day mean. Not the MVRV Z-Score.",
+          "$ref": "#/$defs/Reading"
+        },
+        "next_difficulty_change": {
+          "$ref": "#/$defs/Reading"
+        },
+        "nupl": {
+          "$ref": "#/$defs/Reading"
+        },
+        "pending_transactions": {
+          "$ref": "#/$defs/Reading"
+        },
+        "puell_multiple": {
+          "$ref": "#/$defs/Reading"
+        },
+        "stablecoin_supply_ratio": {
+          "$ref": "#/$defs/Reading"
+        },
+        "usdc_market_cap": {
+          "$ref": "#/$defs/Reading"
+        },
+        "usdt_market_cap": {
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "mvrv",
+        "mvrv_deviation",
+        "nupl",
+        "exchange_reserve",
+        "exchange_netflow_1d",
+        "exchange_netflow_7d",
+        "stablecoin_supply_ratio",
+        "usdt_market_cap",
+        "usdc_market_cap",
+        "mean_price_90d",
+        "mean_price_365d",
+        "hash_rate",
+        "hash_rate_ema_30d",
+        "hash_rate_ema_60d",
+        "difficulty",
+        "next_difficulty_change",
+        "puell_multiple",
+        "pending_transactions",
+        "mempool_size",
+        "mempool_fees",
+        "fee_minimum",
+        "fee_economy",
+        "fee_one_hour",
+        "fee_half_hour",
+        "fee_next_block"
+      ]
+    },
+    "Prediction": {
+      "type": "object",
+      "properties": {
+        "latest": {
+          "$ref": "#/$defs/Section2"
+        },
+        "record": {
+          "$ref": "#/$defs/Section3"
+        }
+      },
+      "required": [
+        "latest",
+        "record"
+      ]
+    },
+    "Price": {
+      "type": "object",
+      "properties": {
+        "change_24h": {
+          "$ref": "#/$defs/Reading"
+        },
+        "change_30d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "change_7d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "high_1y": {
+          "$ref": "#/$defs/Reading"
+        },
+        "low_1y": {
+          "$ref": "#/$defs/Reading"
+        },
+        "market_cap": {
+          "$ref": "#/$defs/Reading"
+        },
+        "spot": {
+          "$ref": "#/$defs/Reading"
+        },
+        "volume_24h": {
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "spot",
+        "change_24h",
+        "change_7d",
+        "change_30d",
+        "market_cap",
+        "volume_24h",
+        "high_1y",
+        "low_1y"
+      ]
+    },
+    "RangeRecord": {
+      "type": "object",
+      "properties": {
+        "band_width_pct": {
+          "type": "number",
+          "format": "double"
+        },
+        "in_range_pct": {
+          "type": "number",
+          "format": "double"
+        },
+        "no_change_miss_pct": {
+          "description": "The miss of assuming that the price does not move.",
+          "type": "number",
+          "format": "double"
+        },
+        "stated_confidence_pct": {
+          "type": "number",
+          "format": "double"
+        },
+        "target_miss_pct": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "in_range_pct",
+        "stated_confidence_pct",
+        "band_width_pct",
+        "target_miss_pct",
+        "no_change_miss_pct"
+      ]
+    },
+    "Reading": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "observed_at": {
+              "description": "Day or instant the figure refers to, not when it was fetched.",
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "status": {
+              "type": "string",
+              "const": "measured"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            },
+            "verdict": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "observed_at",
+            "source"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "observed_at": {
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "stands_in_for": {
+              "$ref": "#/$defs/StandsInFor"
+            },
+            "status": {
+              "type": "string",
+              "const": "proxy"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "observed_at",
+            "source",
+            "stands_in_for"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "source"
+          ]
+        }
+      ]
+    },
+    "Record": {
+      "type": "object",
+      "properties": {
+        "horizons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonRecord"
+          }
+        }
+      },
+      "required": [
+        "horizons"
+      ]
+    },
+    "Section": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/TrendScore",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "Section2": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/Forecast",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "Section3": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/Record",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "Signal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SignalId"
+        },
+        "weight_pct": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "observed_at": {
+              "description": "Day or instant the figure refers to, not when it was fetched.",
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "status": {
+              "type": "string",
+              "const": "measured"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            },
+            "verdict": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "observed_at",
+            "source"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "observed_at": {
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "stands_in_for": {
+              "$ref": "#/$defs/StandsInFor"
+            },
+            "status": {
+              "type": "string",
+              "const": "proxy"
+            },
+            "unit": {
+              "$ref": "#/$defs/Unit"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "observed_at",
+            "source",
+            "stands_in_for"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "source": {
+              "$ref": "#/$defs/SourceId"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "source"
+          ]
+        }
+      ],
+      "required": [
+        "id",
+        "weight_pct"
+      ]
+    },
+    "SignalId": {
+      "type": "string",
+      "enum": [
+        "etf_flow_7d",
+        "dollar_1d",
+        "mvrv",
+        "exchange_netflow_7d",
+        "fed_liquidity_7d",
+        "m2_yoy",
+        "funding_rate"
+      ]
+    },
+    "SourceCredit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SourceId"
+        },
+        "license": {
+          "description": "Null until the source's terms have been read and recorded.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "url",
+        "license"
+      ]
+    },
+    "SourceId": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "coingecko",
+            "binance",
+            "deribit",
+            "tftc",
+            "cryptoetf",
+            "coinmetrics",
+            "mempool_space",
+            "new_york_fed",
+            "federal_reserve",
+            "treasury",
+            "bls",
+            "ecb",
+            "national_bank_of_ukraine",
+            "coinalyze",
+            "alternative_me",
+            "blackrock",
+            "bitwise",
+            "fidelity",
+            "bitbo",
+            "alpha_vantage"
+          ]
+        },
+        {
+          "description": "Finds the headlines. Each one is its outlet's.",
+          "type": "string",
+          "const": "gdelt"
+        },
+        {
+          "description": "The stored label names a source this list does not know.",
+          "type": "string",
+          "const": "unlisted"
+        },
+        {
+          "description": "Worked out here from other readings.",
+          "type": "string",
+          "const": "btc_intel"
+        }
+      ]
+    },
+    "StandsInFor": {
+      "description": "What a proxy stands in for.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "short_term_holder_realized_price",
+            "long_term_holder_realized_price"
+          ]
+        },
+        {
+          "description": "Net assets over the price, for a fund that does not publish its coins.",
+          "type": "string",
+          "const": "reported_holdings"
+        }
+      ]
+    },
+    "Target": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "direction": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "high_usd": {
+          "type": "number",
+          "format": "double"
+        },
+        "low_usd": {
+          "type": "number",
+          "format": "double"
+        },
+        "target_usd": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "days",
+        "target_usd",
+        "low_usd",
+        "high_usd",
+        "direction"
+      ]
+    },
+    "Technical": {
+      "type": "object",
+      "properties": {
+        "ema_200d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "macd_histogram": {
+          "$ref": "#/$defs/Reading"
+        },
+        "macd_line": {
+          "$ref": "#/$defs/Reading"
+        },
+        "macd_signal": {
+          "$ref": "#/$defs/Reading"
+        },
+        "pi_cycle_level": {
+          "description": "Twice the 350-day average. Its verdict is the Pi Cycle Top.",
+          "$ref": "#/$defs/Reading"
+        },
+        "rsi_14d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "sma_111d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "sma_350d": {
+          "$ref": "#/$defs/Reading"
+        },
+        "volume_delta_24h": {
+          "$ref": "#/$defs/Reading"
+        }
+      },
+      "required": [
+        "sma_111d",
+        "ema_200d",
+        "sma_350d",
+        "pi_cycle_level",
+        "macd_line",
+        "macd_signal",
+        "macd_histogram",
+        "rsi_14d",
+        "volume_delta_24h"
+      ]
+    },
+    "Tier": {
+      "type": "string",
+      "enum": [
+        "strong_bull",
+        "bull",
+        "neutral",
+        "bear",
+        "strong_bear"
+      ]
+    },
+    "TrendScore": {
+      "type": "object",
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Component"
+          }
+        },
+        "score": {
+          "type": "number",
+          "format": "double"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier"
+        }
+      },
+      "required": [
+        "score",
+        "tier",
+        "components"
+      ]
+    },
+    "Unit": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "usd",
+            "usd_billions",
+            "usd_per_ounce",
+            "btc",
+            "percent",
+            "ratio",
+            "index",
+            "sat_per_vbyte",
+            "transactions",
+            "megabytes",
+            "exahash_per_second",
+            "difficulty"
+          ]
+        },
+        {
+          "description": "Standard deviations from the metric's own mean.",
+          "type": "string",
+          "const": "sigma"
+        },
+        {
+          "description": "Points out of 100.",
+          "type": "string",
+          "const": "score"
+        }
+      ]
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "bullish",
+        "bearish",
+        "neutral"
+      ]
+    }
+  }
+}

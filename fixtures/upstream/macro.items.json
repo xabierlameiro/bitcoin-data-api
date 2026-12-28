@@ -1,0 +1,51 @@
+{
+  "macro-snapshots": {
+    "indicator": "COMPOSITE",
+    "fed_funds": {
+      "date": "2026-12-21",
+      "target_rate_lower": 3.75,
+      "target_rate_upper": 4,
+      "effective_rate": 3.89,
+      "source": "FRED"
+    },
+    "m2": {
+      "date": "2026-11-01",
+      "value_billions_usd": 23073.9,
+      "yoy_change_pct": 5.83144134846922,
+      "mom_change_pct": 0.4291565289680752,
+      "source": "FRED"
+    },
+    "cpi": {
+      "date": "2026-11-01",
+      "index_value": 335.034,
+      "yoy_change_pct": 3.16,
+      "mom_change_pct": 0.26,
+      "series_id": "CPIAUCSL"
+    },
+    "dxy": {
+      "date": "2026-12-22",
+      "value": 96.7789,
+      "change_1d": 0.66,
+      "change_pct_1d": 0.69,
+      "source": "yahoo_finance_dx_y_nyb"
+    },
+    "ten_yr_yield": {
+      "date": "2026-12-21",
+      "yield_pct": 4.64,
+      "change_1d": 0.2,
+      "series_id": "DGS10"
+    },
+    "snapshot_at": "2026-12-22T15:04:35.507Z",
+    "fed_net_liquidity": {
+      "fed_balance_sheet_bil": 6612.35,
+      "reverse_repo_bil": 7.090916883,
+      "tga_bil": 791.24,
+      "net_liquidity_bil": 5814.02,
+      "change_7d_bil": -19.2,
+      "change_7d_pct": -0.33,
+      "as_of_date": "2026-12-16"
+    },
+    "dxy_btc_correlation_30d": -0.0790734860977322,
+    "ttl": 1805727875
+  }
+}

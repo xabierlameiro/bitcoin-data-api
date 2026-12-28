@@ -1,0 +1,25 @@
+{
+  "options-snapshots/binance": {
+    "exchange": "binance",
+    "symbol": "BTCUSDT",
+    "funding_rate": 0.00006749,
+    "funding_rate_pct": 0.006749000000000001,
+    "next_funding_at": "2026-12-23T00:00:00.000Z",
+    "annualized_rate_pct": 7.390155,
+    "timestamp": "2026-12-22T15:04:35.003Z",
+    "source": "binance",
+    "ttl": 1805727875
+  },
+  "options-snapshots/deribit": {
+    "exchange": "deribit",
+    "timestamp": "2026-12-22T15:04:35.507Z",
+    "dvol_30d": 64.35,
+    "skew_25d_1m_pct": -7.929999999999993,
+    "max_pain_price_usd": 53000,
+    "max_pain_expiry": "2026-12-25",
+    "put_call_ratio": 0.8984455725773843,
+    "underlying_price_usd": 45461.17,
+    "source": "deribit",
+    "ttl": 1805727875
+  }
+}

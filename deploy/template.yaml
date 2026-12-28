@@ -1,0 +1,392 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: bitcoin-data-api. Tables, the two functions, their roles and the schedules.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: btc
+    Description: Starts the name of everything created here
+  NewsModelId:
+    Type: String
+    Default: eu.anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Bedrock model or inference profile that classifies the headlines
+  PredictionModelId:
+    Type: String
+    Default: eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+    Description: The one that makes the daily forecast
+
+Resources:
+  PriceSnapshots:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-price-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: symbol, AttributeType: S }
+        - { AttributeName: timestamp, AttributeType: S }
+      KeySchema:
+        - { AttributeName: symbol, KeyType: HASH }
+        - { AttributeName: timestamp, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  DailyOhlcv:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-daily-ohlcv
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: symbol, AttributeType: S }
+        - { AttributeName: date, AttributeType: S }
+      KeySchema:
+        - { AttributeName: symbol, KeyType: HASH }
+        - { AttributeName: date, KeyType: RANGE }
+
+  MacroSnapshots:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-macro-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: indicator, AttributeType: S }
+        - { AttributeName: snapshot_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: indicator, KeyType: HASH }
+        - { AttributeName: snapshot_at, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  OnchainSnapshots:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-onchain-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: metric, AttributeType: S }
+        - { AttributeName: timestamp, AttributeType: S }
+      KeySchema:
+        - { AttributeName: metric, KeyType: HASH }
+        - { AttributeName: timestamp, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  InstitutionalSnapshots:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-institutional-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: entity, AttributeType: S }
+        - { AttributeName: date, AttributeType: S }
+      KeySchema:
+        - { AttributeName: entity, KeyType: HASH }
+        - { AttributeName: date, KeyType: RANGE }
+
+  OptionsSnapshots:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-options-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: exchange, AttributeType: S }
+        - { AttributeName: timestamp, AttributeType: S }
+      KeySchema:
+        - { AttributeName: exchange, KeyType: HASH }
+        - { AttributeName: timestamp, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  NewsItems:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-news-items
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: source_name, AttributeType: S }
+        - { AttributeName: published_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: source_name, KeyType: HASH }
+        - { AttributeName: published_at, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  Predictions:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub ${Prefix}-predictions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: created_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: created_at, KeyType: RANGE }
+
+  ApiToken:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ${Prefix}/api-token
+      GenerateSecretString: { PasswordLength: 64, ExcludePunctuation: true }
+
+  # Filled in by hand: {"COINALYZE_API_KEY": "..."}. Changing
+  # the value here would write over it.
+  ApiKeys:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ${Prefix}/api-keys
+      SecretString: "{}"
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Prefix}-api
+      RetentionInDays: 30
+
+  CollectorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Prefix}-collector
+      RetentionInDays: 30
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource:
+                  - !GetAtt PriceSnapshots.Arn
+                  - !GetAtt DailyOhlcv.Arn
+                  - !GetAtt MacroSnapshots.Arn
+                  - !GetAtt OnchainSnapshots.Arn
+                  - !GetAtt InstitutionalSnapshots.Arn
+                  - !GetAtt OptionsSnapshots.Arn
+                  - !GetAtt NewsItems.Arn
+                  - !GetAtt Predictions.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ApiToken
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogs.Arn
+
+  CollectorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: collect
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:PutItem]
+                Resource:
+                  - !GetAtt PriceSnapshots.Arn
+                  - !GetAtt DailyOhlcv.Arn
+                  - !GetAtt MacroSnapshots.Arn
+                  - !GetAtt OnchainSnapshots.Arn
+                  - !GetAtt InstitutionalSnapshots.Arn
+                  - !GetAtt OptionsSnapshots.Arn
+                  - !GetAtt NewsItems.Arn
+                  - !GetAtt Predictions.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ApiKeys
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt CollectorLogs.Arn
+              # An inference profile sends the request to any region of its area.
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+
+  Api:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${Prefix}-api
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      Code: ../target/lambda/api/bootstrap.zip
+      Role: !GetAtt ApiRole.Arn
+      MemorySize: 512
+      Timeout: 15
+      Environment:
+        Variables:
+          DYNAMODB_TABLE_PREFIX: !Ref Prefix
+          API_TOKEN_SECRET_ID: !Ref ApiToken
+          RUST_LOG: info
+
+  # Open to the network; the function asks for the token.
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref Api
+      AuthType: NONE
+
+  ApiUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  Collector:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${Prefix}-collector
+      Runtime: provided.al2023
+      Architectures: [arm64]
+      Handler: bootstrap
+      Code: ../target/lambda/collector/bootstrap.zip
+      Role: !GetAtt CollectorRole.Arn
+      MemorySize: 256
+      Timeout: 120
+      Environment:
+        Variables:
+          DYNAMODB_TABLE_PREFIX: !Ref Prefix
+          API_KEYS_SECRET_ID: !Ref ApiKeys
+          NEWS_MODEL_ID: !Ref NewsModelId
+          PREDICTION_MODEL_ID: !Ref PredictionModelId
+          RUST_LOG: info
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Collector.Arn
+
+  CollectPrice:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-price
+      ScheduleExpression: rate(5 minutes)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"price"}'
+
+  CollectOnchain:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-onchain
+      ScheduleExpression: cron(0 * * * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"onchain"}'
+
+  CollectOptions:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-options
+      ScheduleExpression: cron(0 * * * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"options"}'
+
+  CollectMacro:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-macro
+      ScheduleExpression: cron(0 * * * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"macro"}'
+
+  CollectNews:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-news
+      ScheduleExpression: rate(10 minutes)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"news"}'
+
+  CollectInstitutional:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-institutional
+      ScheduleExpression: cron(0 6,23 * * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"institutional"}'
+
+  CollectPrediction:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${Prefix}-collect-prediction
+      ScheduleExpression: cron(30 14 * * ? *)
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt Collector.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"domain":"prediction"}'
+
+Outputs:
+  Url:
+    Value: !GetAtt ApiUrl.FunctionUrl
+  TokenSecret:
+    Value: !Ref ApiToken

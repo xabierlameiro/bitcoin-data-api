@@ -1,0 +1,127 @@
+{
+  "institutional-snapshots": {
+    "entity": "ETF_AGGREGATE",
+    "date": "2026-12-21",
+    "total_net_flow_btc": 532.12,
+    "total_net_flow_usd": 23770822.44,
+    "total_holdings_btc": 1148855,
+    "largest_inflow_fund": "IBIT",
+    "largest_outflow_fund": "BTC",
+    "flows": [
+      {
+        "fund": "IBIT",
+        "date": "2026-12-21",
+        "net_flow_btc": 1992.96,
+        "net_flow_usd": 89029452.78,
+        "total_holdings_btc": 698461,
+        "total_aum_usd": 32909037707,
+        "source": "blackrock_holdings_csv"
+      },
+      {
+        "fund": "BITB",
+        "date": "2026-12-22",
+        "net_flow_btc": -1870.35,
+        "net_flow_usd": -83552311.08,
+        "total_holdings_btc": 32596,
+        "total_aum_usd": 1535809434,
+        "source": "bitwise_fund_page"
+      },
+      {
+        "fund": "FBTC",
+        "date": "2026-12-18",
+        "net_flow_btc": 227.67,
+        "net_flow_usd": 10170360.97,
+        "total_holdings_btc": 168990,
+        "total_aum_usd": 7962217335,
+        "source": "fidelity_research_quote"
+      },
+      {
+        "fund": "TBIT",
+        "date": "2026-12-18",
+        "net_flow_btc": 894.6,
+        "net_flow_usd": 39963479.74,
+        "total_holdings_btc": 27096,
+        "total_aum_usd": 1276668684,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "GBTC",
+        "date": "2026-12-18",
+        "net_flow_btc": 1863.73,
+        "net_flow_usd": 83256327.7,
+        "total_holdings_btc": 115971,
+        "total_aum_usd": 5464147622,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "BTC",
+        "date": "2026-12-18",
+        "net_flow_btc": -1895.62,
+        "net_flow_usd": -84681004.62,
+        "total_holdings_btc": 61821,
+        "total_aum_usd": 2912789147,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "BTCO",
+        "date": "2026-12-18",
+        "net_flow_btc": -254.26,
+        "net_flow_usd": -11358227.11,
+        "total_holdings_btc": 4950,
+        "total_aum_usd": 233226675,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "EZBC",
+        "date": "2026-12-18",
+        "net_flow_btc": -829.64,
+        "net_flow_usd": -37061801.96,
+        "total_holdings_btc": 5399,
+        "total_aum_usd": 254381984,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "BRRR",
+        "date": "2026-12-18",
+        "net_flow_btc": -2.54,
+        "net_flow_usd": -113674.67,
+        "total_holdings_btc": 5811,
+        "total_aum_usd": 273793982,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "HODL",
+        "date": "2026-12-18",
+        "net_flow_btc": 0,
+        "net_flow_usd": 0,
+        "total_holdings_btc": 14024,
+        "total_aum_usd": 660761796,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "BTCW",
+        "date": "2026-12-18",
+        "net_flow_btc": 0,
+        "net_flow_usd": 0,
+        "total_holdings_btc": 2027,
+        "total_aum_usd": 95505146,
+        "source": "bitbo_etf_tracker"
+      },
+      {
+        "fund": "MSBT",
+        "date": "2026-12-18",
+        "net_flow_btc": 405.58,
+        "net_flow_usd": 18118220.69,
+        "total_holdings_btc": 11709,
+        "total_aum_usd": 551687099,
+        "source": "bitbo_etf_tracker+carried"
+      }
+    ],
+    "collected_on": "2026-12-22T15:04:35.507Z",
+    "holdings_collected_on": "2026-12-22T15:04:35.507Z",
+    "liquidations_long_24h_usd": 79611563.1227677,
+    "liquidations_short_24h_usd": 63158448.84858332,
+    "liquidations_total_24h_usd": 142770011.97135103,
+    "flow_source_status": "tftc_dataset"
+  }
+}

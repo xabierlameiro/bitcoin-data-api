@@ -1,0 +1,35 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "api"
+path = "src/main.rs"
+
+[dependencies]
+aws-config = { version = "1.15", default-features = false }
+aws-sdk-secretsmanager = { version = "1.133", default-features = false, features = ["behavior-version-latest", "default-https-client", "rt-tokio"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+domain.workspace = true
+jiff.workspace = true
+lambda_http = { version = "1.3", default-features = false, features = ["apigw_http", "tracing"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+store.workspace = true
+subtle = "2"
+thiserror = "2"
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+http-body-util = "0.1"
+jsonschema = { version = "0.48", default-features = false }
+tower = { version = "0.5", features = ["util"] }
+
+[lints]
+workspace = true
