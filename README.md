@@ -206,7 +206,9 @@ aws cloudformation deploy --template-file target/packaged.yaml --stack-name btc 
 ```
 
 Put the keys in the secret `btc/api-keys`, as a map of names to values. All are
-optional, and only the liquidations need theirs.
+optional, and only the liquidations need theirs. No source without a key covers the
+whole market and allows showing it, and the total of one exchange would pass for
+that of all.
 
 | Key                 | For                      |
 | ------------------- | ------------------------ |
