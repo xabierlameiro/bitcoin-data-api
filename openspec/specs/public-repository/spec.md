@@ -54,8 +54,8 @@ account and upstream keys. It SHALL NOT offer access to the owner's API.
 
 ### Requirement: Every source is credited
 
-Each source SHALL be listed with its use, licence and link, in the README and in
-the API's `sources` field.
+Each source SHALL be listed with its use and link in the README, and with its link
+in the API's `sources` field, together with its licence when it has one.
 
 #### Scenario: A new source
 

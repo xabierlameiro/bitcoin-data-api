@@ -65,14 +65,15 @@ flowchart LR
 `collector` is a Lambda function that a schedule calls for each domain. It reads
 the sources, checks what they say and stores it. Amazon Bedrock classifies the
 headlines and makes the daily forecast. `api` is another one that reads the
-tables and works out the document; it never calls a model.
+tables and works out the document; it never calls a model. The only thing it
+asks for outside is the Fear & Greed index.
 
 | Crate       | Holds                                                          |
 | ----------- | -------------------------------------------------------------- |
 | `domain`    | What the figures mean: rules, indicators, the document. No I/O |
 | `sources`   | One module per upstream: the request and what its answer means |
 | `store`     | Reads from DynamoDB or from a fixture, and writes              |
-| `api`       | HTTP, token, cache                                             |
+| `api`       | HTTP, token, cache, Fear & Greed                               |
 | `collector` | Reads the upstreams of one domain and stores the items         |
 
 ## What the numbers mean
@@ -102,7 +103,7 @@ The weights and limits are a choice, not a finding. The rest of the rules are in
 Once a day a language model is given the stored figures and gives a price for 7,
 30 and 90 days. Each one is settled on its day, and the document carries the
 record next to two baselines: always saying the same direction, and assuming that
-the price does not move. So far it does not beat them.
+the price does not move. In the author's copy it does not beat them so far.
 
 ## See what a collector reads
 
@@ -115,7 +116,8 @@ cargo run -p collector -- price
 
 The others are `onchain`, `options`, `macro`, `news` and `institutional`. What
 needs a key or the stored history is left out, and the headlines are not
-classified. Binance refuses some countries, and its figures are then missing.
+classified. `news` prints nothing when no outlet has written about Bitcoin in the
+last half hour. Binance refuses some countries, and its figures are then missing.
 
 The forecast is made from the tables, so it needs AWS. This prints what the model
 would be asked, and does not ask it:
@@ -129,7 +131,7 @@ DYNAMODB_TABLE_PREFIX=btc cargo run -p collector -- prediction
 There is no public feed and no key to ask for: the terms of the sources do not
 allow sharing one. Run a copy, in your own AWS account and with your own keys.
 
-It needs the AWS CLI, access in Bedrock to the two models, and a region Binance
+It needs the AWS CLI, [Cargo Lambda](https://www.cargo-lambda.info) with Zig, access in Bedrock to the two models, and a region Binance
 answers to. The default models are the ones for the EU; elsewhere, pass
 `NewsModelId` and `PredictionModelId`.
 
@@ -165,9 +167,14 @@ outputs. Deleting the stack keeps the tables.
 A new copy starts without history: the 200-day average needs 200 daily closes,
 and the prediction record starts empty.
 
-To update the code from GitHub Actions without stored keys, create the role of
-[`deploy/github-role.yaml`](deploy/github-role.yaml). Only the main branch of the
-repository you name can use it, and only to change the code of the two functions.
+There is no deploy workflow yet. For one of your own without stored keys,
+[`deploy/github-role.yaml`](deploy/github-role.yaml) has the role: only the main
+branch of the repository you name can use it, and only to change the code of the
+two functions.
+
+```bash
+aws cloudformation deploy --template-file deploy/github-role.yaml --stack-name btc-github --parameter-overrides Repository=<owner>/<name> --capabilities CAPABILITY_NAMED_IAM
+```
 
 ## Sources and licences
 

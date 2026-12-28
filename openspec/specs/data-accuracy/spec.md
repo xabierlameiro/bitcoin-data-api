@@ -31,7 +31,7 @@ leaves the week.
 
 #### Scenario: A backfilled day
 
-- **WHEN** a day of the week shows 98,339 BTC leaving a reserve of 2,599,265
+- **WHEN** a day of the week shows 100,000 BTC leaving a reserve of 2,600,000
 - **THEN** both SHALL be unavailable as implausible, and the signal SHALL not vote
 
 ### Requirement: Old figures are not current ones
