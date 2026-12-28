@@ -11,7 +11,7 @@ use sources::{SourceError, coingecko, coinmetrics};
 use store::{Dynamo, Table, expires_in_days};
 
 use crate::keys::Keys;
-use crate::{Item, Report, SNAPSHOT_DAYS};
+use crate::{Item, Report, SNAPSHOT_DAYS, recent};
 
 /// The longest of the two means.
 const CLOSES: usize = 365;
@@ -133,16 +133,16 @@ pub async fn run(
     client: &Client,
     keys: &Keys,
     store: &Dynamo,
-    history: &Dynamo,
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
-    let (collected, closes) = tokio::join!(fetch(client, keys), history.daily_closes(CLOSES));
+    let now = Timestamp::now();
+    let (collected, closes) = tokio::join!(fetch(client, keys), store.daily_closes(CLOSES));
     let closes = report.kept("daily_closes", closes).unwrap_or_default();
-    let closes: Vec<f64> = unbroken(&closes, |(day, _)| Some(*day))
+    let closes: Vec<f64> = unbroken(recent(&closes, now), |(day, _)| Some(*day))
         .iter()
         .map(|(_, close)| *close)
         .collect();
-    if let Some(item) = item(collected, &closes, Timestamp::now(), &mut report)? {
+    if let Some(item) = item(collected, &closes, now, &mut report)? {
         report.write(store, "onchain", &item).await;
     }
     Ok(report)

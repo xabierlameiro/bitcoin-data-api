@@ -14,9 +14,9 @@ collected SHALL carry a reason and SHALL NOT carry a value or a verdict.
 
 #### Scenario: A source does not answer
 
-- **WHEN** the ETF flows of the newest session could not be read
-- **THEN** the flow SHALL be unavailable, with its source
-- **AND** it SHALL NOT read as 0 BTC
+- **WHEN** the ETF flows cannot be read
+- **THEN** the last session SHALL stay with its own date, until it is too old
+- **AND** none SHALL read as 0 BTC
 
 #### Scenario: A real zero
 

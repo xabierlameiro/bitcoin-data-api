@@ -18,6 +18,11 @@ date, never a number of rows.
 - **THEN** only the sessions of the seven days up to the newest one with a flow
   SHALL be added
 
+#### Scenario: Part of the week is missing
+
+- **WHEN** fewer than four sessions of those seven days are stored
+- **THEN** the flow of the week SHALL be unavailable for insufficient history
+
 #### Scenario: A change over twelve months
 
 - **WHEN** the month a year before the latest one was never published
@@ -43,10 +48,12 @@ document is built. Past it, it SHALL be unavailable as `stale` and SHALL not vot
 | --------------------------------------- | ----------- |
 | Price                                   | 2 hours     |
 | Mempool, mining, funding, options       | 6 hours     |
+| Stablecoins                             | 6 hours     |
 | Forecast                                | 48 hours    |
 | Headlines                               | 72 hours    |
 | Fear & Greed                            | 2 days      |
 | Daily closes, valuation, exchange flows | 3 days      |
+| Liquidations                            | 3 days      |
 | Exchange rates of the dollar index      | 6 days      |
 | ETF flows                               | 7 days      |
 | Fed funds, 10-year yield, gold          | 10 days     |
@@ -58,6 +65,11 @@ document is built. Past it, it SHALL be unavailable as `stale` and SHALL not vot
 
 - **WHEN** the newest MVRV is four days old
 - **THEN** it SHALL be unavailable as `stale`, whatever the tables hold
+
+#### Scenario: A figure made from others
+
+- **WHEN** the newest daily close is four days old
+- **THEN** no average or correlation SHALL be worked out from the closes
 
 #### Scenario: Only one source stops
 

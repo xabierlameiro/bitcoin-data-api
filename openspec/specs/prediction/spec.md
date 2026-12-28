@@ -10,8 +10,9 @@ is worked out.
 ### Requirement: The model is given the page's figures
 
 Once a day the model SHALL be given the newest stored figures, each with its unit
-and the period or day it refers to. A figure that is missing SHALL be left out.
-Without a price there SHALL be no prediction.
+and the period or day it refers to. A figure that is missing, or too old to be
+current, SHALL be left out. Without a price of the last two hours there SHALL be no
+prediction.
 
 #### Scenario: An ETF flow two sessions old
 
@@ -66,6 +67,11 @@ all SHALL be kept. The whole answer SHALL be stored as it came.
 - **WHEN** the session's ETF flow is +1,307 BTC and a signal says "negative ETF
   flows today"
 - **THEN** that signal SHALL be left out
+
+#### Scenario: The sign belongs to another figure
+
+- **WHEN** a signal says "price down -2.90% despite an ETF flow of +1,307 BTC"
+- **THEN** it SHALL be kept
 
 #### Scenario: A sentence about the week
 

@@ -13,17 +13,18 @@ pub mod price;
 
 use std::fmt::Display;
 
-use futures_util::future::try_join_all;
+use domain::freshness;
+use jiff::Timestamp;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use store::{Dynamo, Table, WriteError};
 
-const WRITES_AT_ONCE: usize = 25;
 /// How long a snapshot is kept.
 const SNAPSHOT_DAYS: i64 = 90;
 
 /// `{"domain": "price"}`, as the schedules send it. Any other value is refused:
-/// guessing "everything" once spent a day's quota in three runs.
+/// guessing "everything" would spend the quota of every source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Domain {
@@ -93,6 +94,11 @@ pub struct Report {
 }
 
 impl Report {
+    /// A run that stored nothing because of a failure. A quiet one has no failure.
+    pub fn is_lost(&self) -> bool {
+        self.written.is_empty() && !self.failed.is_empty()
+    }
+
     /// The value, or a line in the log and the source's name among the failed.
     pub fn kept<T, E: Display>(&mut self, name: &'static str, result: Result<T, E>) -> Option<T> {
         result
@@ -103,17 +109,15 @@ impl Report {
             .ok()
     }
 
-    /// In order, and each source once in the report. One that fails ends those of
-    /// its source: a hole in the middle would not be filled by the next run.
+    /// One after the other, and each source once in the report. One that fails
+    /// ends those of its source: a hole in the middle would not be filled by the
+    /// next run.
     pub async fn write_all(&mut self, store: &Dynamo, items: &[(&'static str, Item)]) {
         for of_a_source in items.chunk_by(|one, other| one.0 == other.0) {
             let name = of_a_source.first().map_or("", |(name, _)| name);
             let mut result = Ok(());
-            for together in of_a_source.chunks(WRITES_AT_ONCE) {
-                let writes = together
-                    .iter()
-                    .map(|(_, item)| store.put(item.table, &item.body, item.expires));
-                result = try_join_all(writes).await.map(drop);
+            for (_, item) in of_a_source {
+                result = store.put(item.table, &item.body, item.expires).await;
                 if result.is_err() {
                     break;
                 }
@@ -136,6 +140,15 @@ impl Report {
     }
 }
 
+/// None of the closes, which come oldest first, once the newest is too old: what
+/// is worked out from them would pass for a figure of today.
+fn recent(closes: &[(Date, f64)], now: Timestamp) -> &[(Date, f64)] {
+    match closes.last() {
+        Some((day, _)) if freshness::DAY_BEFORE.allows(&day.to_string(), now) => closes,
+        _ => &[],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,6 +162,28 @@ mod tests {
             serde_json::json!({"gold": {"price": 1}})
         );
         assert_eq!(body(Item::with_nulls(Table::Macro, &fields, None)), fields);
+    }
+
+    #[test]
+    fn a_run_is_lost_when_nothing_is_stored_and_something_fails() {
+        let is_lost = |written: &[&'static str], failed: &[&'static str]| {
+            Report {
+                written: written.to_vec(),
+                failed: failed.to_vec(),
+            }
+            .is_lost()
+        };
+        assert!(is_lost(&[], &["coingecko"]));
+        assert!(!is_lost(&["binance_spot"], &["coingecko"]));
+        assert!(!is_lost(&[], &[]));
+    }
+
+    #[test]
+    fn closes_that_stopped_are_not_used() {
+        let closes = [("2026-12-18".parse().unwrap(), 1.0)];
+        let on = |now: &str| recent(&closes, now.parse().unwrap()).len();
+        assert_eq!(on("2026-12-21T23:00:00Z"), 1);
+        assert_eq!(on("2026-12-22T00:00:00Z"), 0);
     }
 
     #[test]

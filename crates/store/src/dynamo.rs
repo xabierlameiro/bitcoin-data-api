@@ -128,6 +128,9 @@ impl Dynamo {
                 "date",
                 "collected_on",
                 "flows",
+                "total_net_flow_btc",
+                "total_net_flow_usd",
+                "flow_source_status",
                 "liquidations_long_24h_usd",
                 "liquidations_short_24h_usd",
             ],
@@ -200,7 +203,11 @@ mod tests {
 
     #[test]
     fn funds_that_cannot_be_read_are_not_an_empty_table() {
-        let read = |flows| last_session(vec![serde_json::json!({"date": "x", "flows": flows})]);
+        let read = |flows| {
+            last_session(vec![serde_json::json!({
+                "date": "x", "flows": flows, "total_net_flow_btc": 0, "total_net_flow_usd": 0
+            })])
+        };
         assert!(last_session(Vec::new()).unwrap().is_none());
         assert!(read(serde_json::json!([])).unwrap().is_some());
         assert!(read(serde_json::json!([{"fund": "IBIT"}])).is_err());

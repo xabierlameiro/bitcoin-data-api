@@ -166,7 +166,7 @@ pub struct EtfSession {
 }
 
 impl EtfSession {
-    /// Rows from before the status existed are read as having no flow.
+    /// A session that does not say where its flow is from is read as having none.
     pub fn has_flow(&self) -> bool {
         self.flow_source_status == Some(FlowSource::Cryptoetf)
     }
@@ -190,6 +190,9 @@ pub struct LastSession {
     pub date: String,
     pub collected_on: Option<String>,
     pub flows: Vec<EtfFund>,
+    pub total_net_flow_btc: f64,
+    pub total_net_flow_usd: f64,
+    pub flow_source_status: Option<FlowSource>,
     pub liquidations_long_24h_usd: Option<f64>,
     pub liquidations_short_24h_usd: Option<f64>,
 }

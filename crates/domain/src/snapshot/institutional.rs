@@ -7,7 +7,7 @@ use serde::Serialize;
 use super::Loaded;
 use crate::calendar::{parse_day, parse_instant, utc_day};
 use crate::etf::week_flow;
-use crate::reading::MissingReason::{NotCollected, SourceUnavailable};
+use crate::reading::MissingReason::{InsufficientHistory, NotCollected, SourceUnavailable};
 use crate::reading::{Origin, Reading, StandsInFor, Unit};
 use crate::source::SourceId;
 use crate::stored::EtfSession;
@@ -52,7 +52,7 @@ pub(super) fn etf_week(sessions: &Loaded<Vec<EtfSession>>, now: Timestamp) -> Re
         missing: if rows.is_empty() {
             sessions.gap()
         } else {
-            SourceUnavailable
+            InsufficientHistory
         },
     }
     .within(freshness::ETF_SESSION, now)

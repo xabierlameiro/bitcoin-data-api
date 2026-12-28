@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::calendar::parse_instant;
 use crate::etf::week_flow;
 use crate::figures::{fixed, grouped, signed};
+use crate::freshness;
 use crate::snapshot::Inputs;
 use crate::stored::{ExchangeFlowStatus, Headline, PriceTarget};
 
@@ -20,7 +21,7 @@ You respond with a single valid JSON object only — no markdown fences, no \"``
 wrappers, no commentary before or after the object.";
 
 /// Goes up with any change to the text of the request.
-pub const PROMPT_VERSION: &str = "v1.2.0";
+pub const PROMPT_VERSION: &str = "v1.3.0";
 
 const INSTRUCTIONS: &str = r#"
 ## Reading the Figures
@@ -41,8 +42,7 @@ Return a JSON object with exactly these fields:
 const HEADLINES: usize = 10;
 /// So that one publisher does not fill the list.
 const HEADLINES_PER_PUBLISHER: usize = 5;
-/// Past this it is not news, even if there is nothing newer: for seven months
-/// the model was given the same twenty headlines as recent.
+/// Past this it is not news, even if there is nothing newer.
 const NEWS_DAYS: i64 = 3;
 
 /// Headlines come newest first.
@@ -70,60 +70,103 @@ pub struct Context {
     pub price_change_7d_pct: f64,
     pub snapshot_at: String,
     pub macro_dollar_index: Option<f64>,
-    /// Of the United States, whatever its name says.
-    pub m2_global_billions_usd: Option<f64>,
+    pub dollar_index_date: Option<String>,
+    /// Of the United States.
+    pub m2_billions_usd: Option<f64>,
+    pub m2_date: Option<String>,
     pub fed_net_liquidity_bil: Option<f64>,
+    pub fed_net_liquidity_date: Option<String>,
     pub onchain_pending_tx_count: Option<f64>,
     pub hashrate_th_s: Option<f64>,
+    pub network_at: Option<String>,
     pub mvrv: Option<f64>,
     pub exchange_netflow_24h_btc: Option<f64>,
-    pub exchange_flow_date: Option<String>,
+    pub coinmetrics_day: Option<String>,
     pub exchange_flow_status: Option<ExchangeFlowStatus>,
     pub exchange_reserve_btc: Option<f64>,
     pub etf_net_flow_btc: Option<f64>,
     pub etf_net_flow_7d_btc: Option<f64>,
+    pub etf_week_until: Option<String>,
     pub etf_flow_session_date: Option<String>,
     pub etf_aum_total_btc: Option<f64>,
+    /// The oldest of the balances added.
+    pub etf_holdings_date: Option<String>,
     pub funding_rate_pct: Option<f64>,
+    pub funding_at: Option<String>,
     pub recent_news_titles: Option<Vec<String>>,
 }
 
 impl Context {
-    /// None without a price. Any other figure that is missing is left out.
+    /// None without a recent price. Any other figure that is missing, or too old to
+    /// be on the page, is left out.
     pub fn new(inputs: &Inputs, now: Timestamp) -> Option<Self> {
-        let price = inputs.price.get()?;
+        let price = inputs
+            .price
+            .get()
+            .filter(|item| freshness::PRICE.allows(&item.timestamp, now))?;
         let economy = inputs.economy.get();
+        let dollar = economy
+            .and_then(|item| item.dollar_index.as_ref())
+            .filter(|index| freshness::EXCHANGE_RATES.allows(&index.date, now));
+        let money = economy
+            .map(|item| &item.m2)
+            .filter(|money| freshness::MONTHLY.allows(&money.date, now));
+        let liquidity = economy
+            .and_then(|item| item.fed_net_liquidity.as_ref())
+            .filter(|liquidity| freshness::WEEKLY.allows(&liquidity.as_of_date, now));
         let onchain = inputs.onchain.get();
+        let network = onchain.filter(|item| freshness::HOURLY.allows(&item.timestamp, now));
+        let day = onchain
+            .and_then(|item| item.coinmetrics_as_of.as_deref())
+            .filter(|day| freshness::DAY_BEFORE.allows(day, now));
+        let valuation = onchain.filter(|_| day.is_some());
         let sessions = inputs.etf_sessions.get().map_or(&[][..], Vec::as_slice);
-        let session = sessions.last();
-        let with_flow = session.filter(|session| session.has_flow());
+        let last = sessions.last();
+        let held = last
+            .and_then(|session| {
+                let oldest = session.flows.iter().map(|fund| fund.date.as_str()).min();
+                Some((session, oldest?))
+            })
+            .filter(|(_, day)| freshness::ETF_BALANCE.allows(day, now));
+        let with_flow = last
+            .filter(|session| session.has_flow())
+            .filter(|session| freshness::ETF_SESSION.allows(&session.date, now));
+        let week =
+            week_flow(sessions).filter(|(newest, _)| freshness::ETF_SESSION.allows(newest, now));
+        let funding = inputs
+            .funding
+            .get()
+            .filter(|item| freshness::HOURLY.allows(&item.timestamp, now));
         let titles = recent_titles(inputs.headlines.get().map_or(&[], Vec::as_slice), now);
         Some(Self {
             price_usd: price.price_usd,
             price_change_24h_pct: price.price_change_24h_pct,
             price_change_7d_pct: price.price_change_7d_pct,
             snapshot_at: price.timestamp.clone(),
-            macro_dollar_index: economy
-                .and_then(|item| item.dollar_index.as_ref())
-                .map(|index| index.value),
-            m2_global_billions_usd: economy.map(|item| item.m2.value_billions_usd),
-            fed_net_liquidity_bil: economy
-                .and_then(|item| item.fed_net_liquidity.as_ref())
-                .map(|liquidity| liquidity.net_liquidity_bil),
-            onchain_pending_tx_count: onchain.map(|item| item.pending_tx_count),
-            hashrate_th_s: onchain.and_then(|item| item.hash_rate_th_s),
-            mvrv: onchain.and_then(|item| item.mvrv),
-            exchange_netflow_24h_btc: onchain.and_then(|item| item.exchange_netflow_24h_btc),
-            exchange_flow_date: onchain.and_then(|item| item.coinmetrics_as_of.clone()),
-            exchange_flow_status: onchain
+            macro_dollar_index: dollar.map(|index| index.value),
+            dollar_index_date: dollar.map(|index| index.date.clone()),
+            m2_billions_usd: money.map(|money| money.value_billions_usd),
+            m2_date: money.map(|money| money.date.clone()),
+            fed_net_liquidity_bil: liquidity.map(|liquidity| liquidity.net_liquidity_bil),
+            fed_net_liquidity_date: liquidity.map(|liquidity| liquidity.as_of_date.clone()),
+            onchain_pending_tx_count: network.map(|item| item.pending_tx_count),
+            hashrate_th_s: network.and_then(|item| item.hash_rate_th_s),
+            network_at: network.map(|item| item.timestamp.clone()),
+            mvrv: valuation.and_then(|item| item.mvrv),
+            exchange_netflow_24h_btc: valuation.and_then(|item| item.exchange_netflow_24h_btc),
+            coinmetrics_day: day.map(str::to_owned),
+            exchange_flow_status: valuation
                 .and_then(|item| item.exchange_flow_status)
                 .filter(|status| *status == ExchangeFlowStatus::Withheld),
-            exchange_reserve_btc: onchain.and_then(|item| item.exchange_reserve_btc),
+            exchange_reserve_btc: valuation.and_then(|item| item.exchange_reserve_btc),
             etf_net_flow_btc: with_flow.map(|session| session.total_net_flow_btc),
-            etf_net_flow_7d_btc: week_flow(sessions).map(|(_, flow)| flow),
+            etf_net_flow_7d_btc: week.map(|(_, flow)| flow),
+            etf_week_until: week.map(|(newest, _)| newest.to_owned()),
             etf_flow_session_date: with_flow.map(|session| session.date.clone()),
-            etf_aum_total_btc: session.map(|session| session.total_holdings_btc),
-            funding_rate_pct: inputs.funding.get().map(|item| item.funding_rate_pct),
+            etf_aum_total_btc: held.map(|(session, _)| session.total_holdings_btc),
+            etf_holdings_date: held.map(|(_, day)| day.to_owned()),
+            funding_rate_pct: funding.map(|item| item.funding_rate_pct),
+            funding_at: funding.map(|item| item.timestamp.clone()),
             recent_news_titles: (!titles.is_empty()).then_some(titles),
         })
     }
@@ -157,72 +200,80 @@ impl Context {
         lines.join("\n")
     }
 
-    /// A line for each figure there is, with what it is and how old it can be.
+    /// A line for each figure there is, with what it is and the day or the moment it
+    /// is of.
     fn readings(&self) -> [Option<String>; 12] {
+        let of = |date: &Option<String>| date.clone().unwrap_or_else(|| "no date".to_owned());
+        let (network_at, session) = (of(&self.network_at), of(&self.etf_flow_session_date));
+        let coinmetrics = format!("UTC day {}, the last closed", of(&self.coinmetrics_day));
         [
             self.macro_dollar_index.map(|level| format!(
-                "Dollar index:       {} (against 7 currencies, 2 Jan 2026 = 100; not the DXY, do not compare with its levels)",
-                fixed(level, 2)
+                "Dollar index:       {} (of {}; against 7 currencies, 2 Jan 2026 = 100; not the DXY, do not compare with its levels)",
+                fixed(level, 2),
+                of(&self.dollar_index_date)
             )),
-            self.m2_global_billions_usd
-                .map(|billions| format!("US M2:              ${}B (monthly)", fixed(billions, 0))),
-            self.fed_net_liquidity_bil
-                .map(|billions| format!("Fed net liquidity:  ${}B", fixed(billions, 0))),
-            self.hashrate_th_s
-                .map(|rate| format!("Hash rate:          {} EH/s", fixed(rate / 1e6, 2))),
-            self.onchain_pending_tx_count
-                .map(|count| format!("Mempool:            {} pending txs", grouped(count, 3))),
-            self.mvrv.map(|ratio| format!("MVRV:               {}", fixed(ratio, 2))),
+            self.m2_billions_usd.map(|billions| format!(
+                "US M2:              ${}B (monthly, the month that starts on {})",
+                fixed(billions, 0),
+                of(&self.m2_date)
+            )),
+            self.fed_net_liquidity_bil.map(|billions| format!(
+                "Fed net liquidity:  ${}B (weekly, of {})",
+                fixed(billions, 0),
+                of(&self.fed_net_liquidity_date)
+            )),
+            self.hashrate_th_s.map(|rate| format!(
+                "Hash rate:          {} EH/s (at {network_at})",
+                fixed(rate / 1e6, 2)
+            )),
+            self.onchain_pending_tx_count.map(|count| format!(
+                "Mempool:            {} pending txs (at {network_at})",
+                grouped(count, 3)
+            )),
+            self.mvrv.map(|ratio| {
+                format!("MVRV:               {} ({coinmetrics})", fixed(ratio, 2))
+            }),
+            // CoinMetrics revises a day for hours after it first publishes it.
             self.exchange_netflow_24h_btc.map(|flow| format!(
-                "Exchange netflow:   {} BTC ({})",
+                "Exchange netflow:   {} BTC ({coinmetrics}; CoinMetrics, provisional and often revised{})",
                 signed(flow, 2),
-                self.exchange_day()
+                self.caveat()
             )),
-            self.exchange_reserve_btc
-                .map(|reserve| format!("Exchange reserve:   {} BTC", fixed(reserve, 0))),
+            self.exchange_reserve_btc.map(|reserve| {
+                format!("Exchange reserve:   {} BTC ({coinmetrics})", fixed(reserve, 0))
+            }),
             self.etf_net_flow_btc.map(|flow| format!(
-                "ETF flow:           {} BTC ({})",
-                signed(flow, 2),
-                self.etf_session()
-            )),
-            self.etf_net_flow_7d_btc.map(|flow| format!(
-                "ETF flow 7d:        {} BTC (sum of the sessions of the last 7 calendar days)",
+                "ETF flow:           {} BTC (session of {session}, the latest published)",
                 signed(flow, 2)
             )),
+            self.etf_net_flow_7d_btc.map(|flow| format!(
+                "ETF flow 7d:        {} BTC (sum of the sessions of the 7 calendar days up to {})",
+                signed(flow, 2),
+                of(&self.etf_week_until)
+            )),
             self.etf_aum_total_btc.map(|held| format!(
-                "ETF holdings:       {} BTC held by the US spot funds (worth about ${}B)",
+                "ETF holdings:       {} BTC held by the US spot funds (balances of {} or later; worth about ${}B)",
                 grouped(held, 0),
+                of(&self.etf_holdings_date),
                 fixed(held * self.price_usd / 1e9, 1)
             )),
-            // Without the neutral rate the model has no scale: it called half of
-            // it "elevated".
+            // Without the neutral rate the model has no scale: half of it would pass
+            // for high.
             self.funding_rate_pct.map(|rate| format!(
-                "Funding:            {}% (8h rate; 0.0100% is the neutral baseline)",
-                fixed(rate, 4)
+                "Funding:            {}% (at {}; 8h rate; 0.0100% is the neutral baseline)",
+                fixed(rate, 4),
+                of(&self.funding_at)
             )),
         ]
     }
 
-    /// CoinMetrics revises a day for hours after it first publishes it.
-    fn exchange_day(&self) -> String {
-        let day = self.exchange_flow_date.as_ref().map_or_else(
-            || "last closed UTC day".to_owned(),
-            |date| format!("UTC day {date}, the last closed"),
-        );
-        let caveat = match self.exchange_flow_status {
+    fn caveat(&self) -> &'static str {
+        match self.exchange_flow_status {
             Some(ExchangeFlowStatus::Withheld) => {
                 "; the source published implausible flows this week, so do not use it as a signal"
             }
             _ => "",
-        };
-        format!("{day}; CoinMetrics, provisional and often revised{caveat}")
-    }
-
-    fn etf_session(&self) -> String {
-        self.etf_flow_session_date.as_ref().map_or_else(
-            || "latest published session, may be 1-2 sessions old".to_owned(),
-            |date| format!("session of {date}, the latest published"),
-        )
+        }
     }
 }
 
@@ -235,12 +286,12 @@ pub struct Forecast {
     pub risks: Vec<String>,
 }
 
-/// The longest was 152 in nine months.
+/// Far over the usual answer: the longest seen was 152.
 const LONGEST_POINT: usize = 400;
 const LONGEST_RATIONALE: usize = 2_000;
 
-/// How far from the price a figure can be, as a share of it. In nine months the
-/// furthest were at 20%, 41% and 83%.
+/// How far from the price a figure can be, as a share of it. The furthest seen
+/// were at 20%, 41% and 83%.
 fn furthest(days: u32) -> f64 {
     match days {
         0..=7 => 0.4,
@@ -279,6 +330,7 @@ impl Forecast {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::snapshot::Loaded;
     use crate::stored::Direction;
 
     #[test]
@@ -318,15 +370,36 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_with_no_date_says_it_may_be_old() {
-        let context = Context {
-            etf_net_flow_btc: Some(5.0),
-            exchange_netflow_24h_btc: Some(-5.0),
-            ..Context::default()
+    fn without_a_recent_price_there_is_no_context() {
+        let price = crate::stored::Price {
+            price_usd: 45_264.5,
+            market_cap_usd: 1.0,
+            volume_24h_usd: 1.0,
+            price_change_24h_pct: 0.0,
+            price_change_7d_pct: 0.0,
+            price_change_30d_pct: 0.0,
+            timestamp: "2026-12-22T15:00:00.000Z".to_owned(),
+            cvd_24h_btc: None,
         };
-        let prompt = context.prompt();
-        assert!(prompt.contains("+5.00 BTC (latest published session, may be 1-2 sessions old)"));
-        assert!(prompt.contains("-5.00 BTC (last closed UTC day; CoinMetrics"));
+        let funding = crate::stored::Funding {
+            timestamp: "2026-12-22T09:30:00.000Z".to_owned(),
+            funding_rate_pct: 0.01,
+            annualized_rate_pct: 10.0,
+            next_funding_at: String::new(),
+        };
+        let inputs = Inputs {
+            price: Loaded::Found(price),
+            funding: Loaded::Found(funding),
+            ..Inputs::default()
+        };
+        let at = |now: &str| Context::new(&inputs, now.parse().unwrap());
+        assert!(at("2026-12-22T17:00:01Z").is_none());
+        assert_eq!(
+            at("2026-12-22T15:30:00Z").unwrap().funding_rate_pct,
+            Some(0.01)
+        );
+        // The price is recent, the funding is not.
+        assert_eq!(at("2026-12-22T15:31:00Z").unwrap().funding_rate_pct, None);
     }
 
     #[test]

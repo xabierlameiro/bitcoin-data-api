@@ -16,7 +16,7 @@ use sources::{
 use store::{Dynamo, Table, expires_in_days};
 
 use crate::keys::Keys;
-use crate::{Item, Report, SNAPSHOT_DAYS};
+use crate::{Item, Report, SNAPSHOT_DAYS, recent};
 
 /// Covers the three months of the dollar index.
 const CLOSES: usize = 100;
@@ -106,18 +106,17 @@ pub async fn run(
     client: &Client,
     keys: &Keys,
     store: &Dynamo,
-    history: &Dynamo,
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
     let (collected, closes, last) = tokio::join!(
         fetch(client, keys, now),
-        history.daily_closes(CLOSES),
+        store.daily_closes(CLOSES),
         store.last_known(),
     );
     let closes = report.kept("daily_closes", closes).unwrap_or_default();
     let last = report.kept("last_known", last).unwrap_or_default();
-    if let Some(item) = item(collected, &closes, last, now, &mut report)? {
+    if let Some(item) = item(collected, recent(&closes, now), last, now, &mut report)? {
         report.write(store, "macro", &item).await;
     }
     Ok(report)

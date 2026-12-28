@@ -24,7 +24,7 @@ const TEMPERATURE: f64 = 0.3;
 
 #[derive(Debug, Error)]
 pub enum PredictError {
-    #[error("there is no price")]
+    #[error("there is no price of the last two hours")]
     NoPrice,
     #[error(transparent)]
     Ask(#[from] AskError),
@@ -122,10 +122,8 @@ pub fn item(
     Ok(Item::new(Table::Predictions, &prediction, None)?)
 }
 
-/// `snapshots` are the real tables in a shadow run too, so that both sides are
-/// given the same figures.
-pub async fn context(snapshots: &Dynamo) -> Result<Context, PredictError> {
-    let inputs = Store::Dynamo(snapshots.clone()).inputs().await;
+pub async fn context(store: &Dynamo) -> Result<Context, PredictError> {
+    let inputs = Store::Dynamo(store.clone()).inputs().await;
     Context::new(&inputs, Timestamp::now()).ok_or(PredictError::NoPrice)
 }
 
@@ -135,12 +133,8 @@ pub fn model(config: &aws_config::SdkConfig, id: Option<String>) -> Model {
 
 /// A failure is an error and not a line in the report: there is one run a day,
 /// and Lambda tries again the ones that end in error.
-pub async fn run(
-    model: &Model,
-    store: &Dynamo,
-    snapshots: &Dynamo,
-) -> Result<Report, PredictError> {
-    let context = context(snapshots).await?;
+pub async fn run(model: &Model, store: &Dynamo) -> Result<Report, PredictError> {
+    let context = context(store).await?;
     let asked_at = Instant::now();
     let answer = model.ask(question(&context)).await?;
     let item = item(

@@ -30,13 +30,15 @@ enum StartError {
     Usage,
 }
 
+/// An error and not a report, so that Lambda tries again and the alarm counts it.
+#[derive(Debug, ThisError)]
+#[error("nothing was stored; failed: {}", .0.join(", "))]
+struct NothingStored(Vec<&'static str>);
+
 struct Collector {
     client: reqwest::Client,
     keys: Keys,
     store: Dynamo,
-    /// Where the closes, the last ETF balances and what the prediction needs are
-    /// read. The same tables, unless a new version is being tried on others.
-    history: Dynamo,
     classifier: Classifier,
     predictor: Model,
 }
@@ -45,21 +47,18 @@ impl Collector {
     async fn run(&self, domain: Domain) -> Result<Report, Error> {
         let report = match domain {
             Domain::Price => price::run(&self.client, &self.keys, &self.store).await?,
-            Domain::Onchain => {
-                onchain::run(&self.client, &self.keys, &self.store, &self.history).await?
-            }
+            Domain::Onchain => onchain::run(&self.client, &self.keys, &self.store).await?,
             Domain::Options => options::run(&self.client, &self.store).await?,
-            Domain::Macro => {
-                economy::run(&self.client, &self.keys, &self.store, &self.history).await?
-            }
+            Domain::Macro => economy::run(&self.client, &self.keys, &self.store).await?,
             Domain::News => news::run(&self.client, &self.classifier, &self.store).await?,
             Domain::Institutional => {
-                institutional::run(&self.client, &self.keys, &self.store, &self.history).await?
+                institutional::run(&self.client, &self.keys, &self.store).await?
             }
-            Domain::Prediction => {
-                prediction::run(&self.predictor, &self.store, &self.history).await?
-            }
+            Domain::Prediction => prediction::run(&self.predictor, &self.store).await?,
         };
+        if report.is_lost() {
+            return Err(NothingStored(report.failed).into());
+        }
         tracing::info!(?domain, ?report, "run complete");
         Ok(report)
     }
@@ -88,12 +87,10 @@ async fn main() -> Result<(), Error> {
 
     let config = aws_config::load_from_env().await;
     let tables = variable("DYNAMODB_TABLE_PREFIX")?;
-    let history = std::env::var("HISTORY_TABLE_PREFIX").unwrap_or_else(|_| tables.clone());
     let collector = Arc::new(Collector {
         client,
         keys: Keys::load(&config, &variable("API_KEYS_SECRET_ID")?).await?,
         store: Dynamo::new(&config, tables),
-        history: Dynamo::new(&config, history),
         classifier: Classifier::new(&config, variable("NEWS_MODEL_ID")?),
         predictor: prediction::model(&config, std::env::var("PREDICTION_MODEL_ID").ok()),
     });

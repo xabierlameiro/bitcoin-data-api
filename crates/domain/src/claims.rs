@@ -49,6 +49,24 @@ const NEGATIONS: [&str; 17] = [
     "no", "not", "without", "never", "neither", "nor", "lack", "lacking", "absence", "zero",
     "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "ended",
 ];
+/// Where a sentence can go on to another figure. The comma has its space: the one
+/// of `1,307` ends nothing.
+const BREAKS: [&str; 14] = [
+    ", ",
+    "; ",
+    " and ",
+    " but ",
+    " while ",
+    " whereas ",
+    " although ",
+    " though ",
+    " despite ",
+    " amid ",
+    " against ",
+    " with ",
+    " as ",
+    " — ",
+];
 const DAILY: [&str; 5] = ["24h", "24-hour", "daily", "session", "1d"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,21 +127,32 @@ fn metrics(context: &Context) -> Vec<Metric> {
     .collect()
 }
 
-/// The way the sentence says, in words or else with the first signed figure. None
-/// if it says both, or denies something.
-fn said(sentence: &str) -> Option<Way> {
-    let is_denied = sentence
+fn has(text: &str, words: &[&str]) -> bool {
+    words.iter().any(|word| text.contains(word))
+}
+
+fn is_denied(sentence: &str) -> bool {
+    sentence
         .split(|next: char| !(next.is_alphanumeric() || matches!(next, '\'' | '’')))
-        .any(|word| NEGATIONS.contains(&word.replace('’', "'").as_str()));
-    if is_denied {
-        return None;
-    }
-    let has = |words: &[&str]| words.iter().any(|word| sentence.contains(word));
-    match (has(&POSITIVE), has(&NEGATIVE)) {
+        .any(|word| NEGATIONS.contains(&word.replace('’', "'").as_str()))
+}
+
+/// The parts that can each speak of another figure.
+fn clauses(sentence: &str) -> Vec<&str> {
+    BREAKS.iter().fold(vec![sentence], |parts, mark| {
+        parts.iter().flat_map(|part| part.split(mark)).collect()
+    })
+}
+
+/// The way a clause says, in words or with its first signed figure. None if they
+/// disagree: one of them is about something else.
+fn said(clause: &str) -> Option<Way> {
+    let figure = signed_figure(clause);
+    match (has(clause, &POSITIVE), has(clause, &NEGATIVE)) {
         (true, true) => None,
-        (true, false) => Some(Way::In),
-        (false, true) => Some(Way::Out),
-        (false, false) => signed_figure(sentence),
+        (true, false) => (figure != Some(Way::Out)).then_some(Way::In),
+        (false, true) => (figure != Some(Way::In)).then_some(Way::Out),
+        (false, false) => figure,
     }
 }
 
@@ -153,16 +182,18 @@ fn signed_figure(sentence: &str) -> Option<Way> {
 /// The metric whose figure goes the other way than the sentence says.
 fn contradicted<'a>(sentence: &str, metrics: &'a [Metric]) -> Option<&'a Metric> {
     let sentence = sentence.to_lowercase();
-    let has = |words: &[&str]| words.iter().any(|word| sentence.contains(word));
-    if has(&LONGER) {
+    let says_both = has(&sentence, &POSITIVE) && has(&sentence, &NEGATIVE);
+    if says_both || has(&sentence, &LONGER) || is_denied(&sentence) {
         return None;
     }
-    let said = said(&sentence)?;
     // One that names no period can be about the week.
-    let is_daily = has(&DAILY);
-    metrics.iter().find(|metric| {
-        let week = metric.week.filter(|_| !is_daily);
-        has(metric.aliases) && way(metric.value) != said && week.map(way) != Some(said)
+    let is_daily = has(&sentence, &DAILY);
+    clauses(&sentence).into_iter().find_map(|clause| {
+        let said = said(clause)?;
+        metrics.iter().find(|metric| {
+            let week = metric.week.filter(|_| !is_daily);
+            has(clause, metric.aliases) && way(metric.value) != said && week.map(way) != Some(said)
+        })
     })
 }
 
@@ -230,6 +261,7 @@ mod tests {
             "Exchange netflow at +879 BTC",
             "Exchange flow: + $5M",
             "Negative funding rate",
+            "Price up 2% while ETF flow of -1,307 BTC in the session",
         ] {
             assert!(!holds(sentence), "{sentence}");
         }
@@ -240,6 +272,9 @@ mod tests {
         for sentence in [
             "MVRV sits between 1.3 and 1.6",
             "ETF flow of 1,250 BTC",
+            "24h price change of -2.90% despite ETF flow of +1,307 BTC",
+            "Price momentum is negative while the funding rate sits at 0.0085%",
+            "Negative price action before an ETF flow of +1,307 BTC",
             "ETF inflows, the strongest in the past 90 days",
             "ETF outflows weigh on the price",
             "Weekly exchange inflows near 12,450 BTC",

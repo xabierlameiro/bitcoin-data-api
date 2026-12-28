@@ -184,7 +184,7 @@ pub struct OnchainSnapshot {
     pub mempool_size_mb: f64,
     pub min_fee_sat_vb: f64,
     /// The next three are the source's economy, one-hour and half-hour rates,
-    /// not percentiles. The names stay because the stored items have them.
+    /// not percentiles: with other names the items already stored could not be read.
     pub fee_rate_25th_percentile_sat_vb: f64,
     pub fee_rate_50th_percentile_sat_vb: f64,
     pub fee_rate_75th_percentile_sat_vb: f64,
@@ -249,7 +249,7 @@ pub struct Liquidations {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EtfSnapshot {
     pub entity: &'static str,
-    /// The session of the flows. The day of the run when there are none.
+    /// The session of the flows.
     pub date: String,
     pub collected_on: String,
     pub total_net_flow_btc: f64,

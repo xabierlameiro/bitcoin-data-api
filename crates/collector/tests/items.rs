@@ -18,7 +18,7 @@ use domain::collected::LastKnown;
 use domain::etf::{Holding, TICKERS};
 use domain::headlines::{Article, Score};
 use domain::prediction::Context;
-use domain::stored::LastSession;
+use domain::stored::{FlowSource, LastSession};
 use jiff::civil::Date;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -465,6 +465,9 @@ fn recorded_funds() -> (institutional::Collected, LastSession) {
         date: "2026-12-21".to_owned(),
         collected_on: Some("2026-12-22T06:00:12.000Z".to_owned()),
         flows: answer(&answers, "stored"),
+        total_net_flow_btc: 5.0,
+        total_net_flow_usd: 6.0,
+        flow_source_status: Some(FlowSource::Cryptoetf),
         liquidations_long_24h_usd: Some(3.0),
         liquidations_short_24h_usd: Some(4.0),
     };
@@ -531,22 +534,35 @@ fn unanswered() -> institutional::Collected {
 }
 
 #[test]
-fn without_flows_the_balances_are_stored_and_say_so() {
-    let (item, report) = funds_item(
-        institutional::Collected {
-            session: Err(SourceError::Unusable("down")),
-            liquidations: Err(SourceError::Unusable("down")),
-            ..recorded_funds().0
-        },
-        Some(Some(&recorded_funds().1)),
-    );
-    assert_eq!(report.failed, ["etf_flows", "coinalyze"]);
+fn without_flows_the_last_session_keeps_its_own_with_the_new_balances() {
+    let without_flows = || institutional::Collected {
+        session: Err(SourceError::Unusable("down")),
+        ..recorded_funds().0
+    };
+    let mut last = recorded_funds().1;
+    "2026-12-18".clone_into(&mut last.date);
+    for fund in &mut last.flows {
+        fund.net_flow_usd = 0.0;
+    }
+    last.flows[0].net_flow_btc = 5.0;
+    last.flows[0].net_flow_usd = 6.0;
+    let (item, report) = funds_item(without_flows(), Some(Some(&last)));
+    assert_eq!(report.failed, ["etf_flows"]);
     let body = item.unwrap().body;
-    assert_eq!(body["date"], "2026-12-22");
-    assert_eq!(body["flow_source_status"], "unavailable");
-    assert_eq!(body["total_net_flow_usd"], 0.0);
-    assert!(body.get("largest_inflow_fund").is_none());
-    assert!(body.get("liquidations_total_24h_usd").is_none());
+    assert_eq!(body["date"], "2026-12-18");
+    assert_eq!(body["collected_on"], NOW);
+    assert_eq!(body["flow_source_status"], "cryptoetf");
+    assert_eq!(body["total_net_flow_usd"], 6.0);
+    assert_eq!(body["largest_inflow_fund"], last.flows[0].ticker());
+    let recorded = funds_item(recorded_funds().0, Some(Some(&last))).0.unwrap();
+    assert_eq!(
+        body["total_holdings_btc"],
+        recorded.body["total_holdings_btc"]
+    );
+
+    // With no session to go back to, there is nothing to say.
+    assert!(funds_item(without_flows(), Some(None)).0.is_none());
+    assert!(funds_item(without_flows(), None).0.is_none());
 }
 
 #[test]
@@ -568,7 +584,7 @@ fn without_the_closing_price_the_flows_use_the_one_of_the_balances() {
     let mut collected = without_close();
     collected.balances.as_mut().unwrap().funds[0].date = "2026-12-22".parse().unwrap();
     let body = funds_item(collected, Some(Some(&last))).0.unwrap().body;
-    assert_eq!(body["flow_source_status"], "unavailable");
+    assert_eq!(body["total_net_flow_usd"], 6.0);
 }
 
 #[test]

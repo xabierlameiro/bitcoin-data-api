@@ -78,10 +78,10 @@ pub async fn run(
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
-    // When it cannot be read, only the last one is written.
+    // When it cannot be read none is written: a newer one would hide those missing.
     let days = report
         .kept("daily_closes", store.daily_closes(1).await)
-        .map_or(1, |bars| {
+        .map_or(0, |bars| {
             missing_days(bars.last().map(|(day, _)| *day), utc_day(now))
         });
     let collected = fetch(client, keys, days).await;

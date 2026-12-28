@@ -178,8 +178,8 @@ aws cloudformation package --template-file deploy/template.yaml --s3-bucket <buc
 aws cloudformation deploy --template-file target/packaged.yaml --stack-name btc --capabilities CAPABILITY_IAM
 ```
 
-Put the keys in the secret `btc/api-keys`, as a map of names to values. None is
-required: without one, its figure is unavailable.
+Put the keys in the secret `btc/api-keys`, as a map of names to values. All are
+optional, and only the liquidations need theirs.
 
 | Key                 | For                      |
 | ------------------- | ------------------------ |
@@ -207,14 +207,18 @@ These parameters of the template are off by default:
 | ---------------- | ---------------------------------------------------------------- |
 | `AlertEmail`     | A message when the functions fail or the month passes the budget |
 | `MonthlyBudget`  | That budget, in dollars. 10 if you say nothing                   |
-| `ApiConcurrency` | A ceiling to the calls served at once, and so to their cost      |
+| `ApiConcurrency` | A ceiling on the calls served at once, and so on their cost      |
 
-Deleting the stack keeps the tables.
+Deleting the stack keeps the tables, and their names stay taken. To deploy again,
+delete them, or give the new stack another `Prefix`. The two secrets also keep their
+names until their recovery window ends.
 
 There is no deploy workflow yet. For one of your own without stored keys,
 [`deploy/github-role.yaml`](deploy/github-role.yaml) has the role: only the main
 branch of the repository you name can use it, and only to change the code of the
-two functions.
+two functions. The account needs GitHub's
+[OIDC provider](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+first.
 
 ```bash
 aws cloudformation deploy --template-file deploy/github-role.yaml --stack-name btc-github --parameter-overrides Repository=<owner>/<name> --capabilities CAPABILITY_NAMED_IAM

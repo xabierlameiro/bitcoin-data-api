@@ -3,7 +3,7 @@
 
 use domain::calendar::{parse_day, utc_day};
 use domain::collected::{EtfSnapshot, FUNDS, Liquidations, stamp};
-use domain::etf::{Balances, Flows, Session, TICKERS, holdings, largest, value_at};
+use domain::etf::{Balances, Flows, Session, TICKERS, holdings, keep_flows, largest, value_at};
 use domain::stored::{FlowSource, LastSession};
 use jiff::Timestamp;
 use reqwest::Client;
@@ -61,7 +61,9 @@ pub async fn fetch(client: &Client, keys: &Keys, now: Timestamp) -> Collected {
     }
 }
 
-/// The item to store, unless there is no balance, new or stored. `last` is None
+/// The item to store, unless there is no balance, new or stored. Without flows it
+/// is the last session again, with the balances of now: under the date of the run
+/// it would hide that session from the next ones. `last` is None
 /// when it could not be read: an item without some funds would then take the place
 /// of the only one that has them. The second run of a day writes over the first
 /// one, so it keeps the liquidations it cannot read.
@@ -104,14 +106,23 @@ pub fn item(
     if let Some(price) = price {
         value_at(&mut rows, price);
     }
-    if let Some(flows) = &flows {
-        flows.assign(&mut rows);
-    }
+    let (date, total_net_flow_btc, total_net_flow_usd, flow_source_status) = match (&flows, before)
+    {
+        (Some(flows), _) => {
+            flows.assign(&mut rows);
+            let (day, dollars) = (flows.session.date.to_string(), flows.session.total);
+            let bitcoins = flows.in_bitcoin(dollars);
+            (day, bitcoins, dollars, FlowSource::Cryptoetf)
+        }
+        (None, Some(last)) => {
+            keep_flows(&mut rows, &last.flows);
+            let source = last.flow_source_status.unwrap_or(FlowSource::Unavailable);
+            let (bitcoins, dollars) = (last.total_net_flow_btc, last.total_net_flow_usd);
+            (last.date.clone(), bitcoins, dollars, source)
+        }
+        (None, None) => return Ok(None),
+    };
     let (largest_inflow_fund, largest_outflow_fund) = largest(&rows);
-    let date = flows
-        .as_ref()
-        .map_or_else(|| utc_day(now), |flows| flows.session.date)
-        .to_string();
     let liquidations = liquidations.or_else(|| {
         let of_today = |session: &&LastSession| {
             let collected_on = session.collected_on.as_deref().and_then(parse_day);
@@ -127,18 +138,13 @@ pub fn item(
         entity: FUNDS,
         date,
         collected_on: stamp(now),
-        total_net_flow_btc: flows
-            .as_ref()
-            .map_or(0.0, |flows| flows.in_bitcoin(flows.session.total)),
-        total_net_flow_usd: flows.as_ref().map_or(0.0, |flows| flows.session.total),
+        total_net_flow_btc,
+        total_net_flow_usd,
         total_holdings_btc: rows.iter().map(|row| row.total_holdings_btc).sum(),
         largest_inflow_fund,
         largest_outflow_fund,
         flows: rows,
-        flow_source_status: match flows {
-            Some(_) => FlowSource::Cryptoetf,
-            None => FlowSource::Unavailable,
-        },
+        flow_source_status,
         liquidations_long_24h_usd: liquidations.map(|day| day.long),
         liquidations_short_24h_usd: liquidations.map(|day| day.short),
         liquidations_total_24h_usd: liquidations.map(|day| day.long + day.short),
@@ -151,11 +157,10 @@ pub async fn run(
     client: &Client,
     keys: &Keys,
     store: &Dynamo,
-    history: &Dynamo,
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
-    let (collected, last) = tokio::join!(fetch(client, keys, now), history.last_session());
+    let (collected, last) = tokio::join!(fetch(client, keys, now), store.last_session());
     let last = report.kept("last_session", last);
     if let Some(item) = item(
         collected,

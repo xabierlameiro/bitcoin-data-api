@@ -105,7 +105,7 @@ pub fn funding_rate(rows: &[FundingRow]) -> Series {
 }
 
 impl OnchainRow {
-    /// Coin Metrics publishes a day late; older rows do not say which day.
+    /// Coin Metrics publishes a day late. Without its day, the one of the snapshot.
     fn observed_on(&self) -> &str {
         self.coinmetrics_as_of.as_deref().unwrap_or(&self.timestamp)
     }
@@ -115,8 +115,8 @@ pub fn mvrv(rows: &[OnchainRow]) -> Series {
     last_known(rows, |row| Some((row.observed_on(), row.mvrv?)))
 }
 
-/// Rows from before the collector checked its figures are checked here, against
-/// the last reserve seen: withheld rows carry none.
+/// Checked again here, so that no impossible day reaches a chart, against the last
+/// reserve seen: withheld rows carry none.
 pub fn exchange_netflow(rows: &[OnchainRow]) -> Series {
     let mut reserve = None;
     by_day(rows.iter().filter_map(|row| {

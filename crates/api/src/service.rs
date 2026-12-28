@@ -23,6 +23,30 @@ struct Kept<T> {
     value: T,
 }
 
+/// How long a history that cannot be read any more is still served.
+const LAST_RESORT: SignedDuration = SignedDuration::from_hours(6);
+
+struct Histories {
+    /// When all of them were last read.
+    complete_at: Timestamp,
+    value: Background,
+}
+
+impl Histories {
+    /// What was just read, with the last one of each that failed.
+    fn next(read: Background, last: Option<Self>, now: Timestamp) -> Self {
+        let last = last.filter(|last| now.duration_since(last.complete_at) <= LAST_RESORT);
+        let complete_at = last
+            .as_ref()
+            .filter(|_| !read.is_complete())
+            .map_or(now, |last| last.complete_at);
+        Self {
+            complete_at,
+            value: read.or_last(last.map(|last| last.value).unwrap_or_default()),
+        }
+    }
+}
+
 enum Clock {
     Running,
     /// For fixtures, which belong to a given day.
@@ -35,7 +59,7 @@ pub struct Service {
     http: Option<reqwest::Client>,
     clock: Clock,
     document: Mutex<Option<Kept<Bytes>>>,
-    background: Mutex<Option<Kept<Background>>>,
+    background: Mutex<Option<Kept<Histories>>>,
     fear_and_greed: Mutex<Option<Kept<Loaded<FearAndGreed>>>>,
 }
 
@@ -104,7 +128,7 @@ impl Service {
     async fn background(&self, now: Timestamp) -> Background {
         let mut kept = self.background.lock().await;
         if let Some(kept) = kept.as_ref().filter(|kept| kept.until > now) {
-            return kept.value.clone();
+            return kept.value.value.clone();
         }
         let read = self.store.background(now).await;
         let age = if read.is_complete() {
@@ -112,11 +136,11 @@ impl Service {
         } else {
             RETRY_AGE
         };
-        let last = kept.take().map(|kept| kept.value).unwrap_or_default();
-        let value = read.or_last(last);
+        let next = Histories::next(read, kept.take().map(|kept| kept.value), now);
+        let value = next.value.clone();
         *kept = Some(Kept {
             until: now + age,
-            value: value.clone(),
+            value: next,
         });
         value
     }
@@ -170,4 +194,32 @@ fn has_nothing(inputs: &Inputs) -> bool {
         && options.has_failed()
         && headlines.has_failed()
         && prediction.has_failed()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_history_that_keeps_failing_is_dropped() {
+        let start = Timestamp::UNIX_EPOCH;
+        let read = || Background {
+            economy: Loaded::Found(Vec::new()),
+            onchain: Loaded::Found(Vec::new()),
+            funding: Loaded::Found(Vec::new()),
+            predictions: Loaded::Found(Vec::new()),
+            fear_and_greed: Loaded::Failed,
+        };
+        let partial = || Background {
+            economy: Loaded::Failed,
+            ..read()
+        };
+        let mut last = Histories::next(read(), None, start);
+        for (hours, is_failed) in [(3, false), (6, false), (7, true), (8, true)] {
+            let now = start + SignedDuration::from_hours(hours);
+            last = Histories::next(partial(), Some(last), now);
+            assert_eq!(last.value.economy.has_failed(), is_failed, "{hours}");
+            assert!(!last.value.onchain.has_failed());
+        }
+    }
 }

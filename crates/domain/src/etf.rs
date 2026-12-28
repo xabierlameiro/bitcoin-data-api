@@ -158,12 +158,24 @@ pub fn largest(rows: &[EtfFund]) -> (Option<String>, Option<String>) {
     (furthest(1.0), furthest(-1.0))
 }
 
+/// Puts back the flows of a session already stored.
+pub fn keep_flows(rows: &mut [EtfFund], stored: &[EtfFund]) {
+    for row in rows {
+        if let Some(before) = stored.iter().find(|fund| fund.ticker() == row.ticker()) {
+            row.net_flow_usd = before.net_flow_usd;
+            row.net_flow_btc = before.net_flow_btc;
+        }
+    }
+}
+
 /// Net flow over the seven days up to the newest session that has one, with the
 /// date of that session. Counted in days, not rows: seven sessions span nine days.
-/// Sessions come oldest first.
+/// Sessions come oldest first. None if some of the week is missing.
 pub fn week_flow(sessions: &[EtfSession]) -> Option<(&str, f64)> {
     /// At most five sessions fall in a week; two more cover late ones.
     const ROWS: usize = 7;
+    /// Any seven days have five weekdays, and at most one is a market holiday.
+    const SESSIONS: usize = 4;
     // The newest first, because the last digit of a sum depends on the order.
     let with_flow = sessions
         .iter()
@@ -175,12 +187,14 @@ pub fn week_flow(sessions: &[EtfSession]) -> Option<(&str, f64)> {
         let age = parse_day(newest).zip(parse_day(&session.date));
         age.is_some_and(|(newest, day)| days_between(day, newest) < 7)
     });
-    Some((newest, week.map(|session| session.total_net_flow_btc).sum()))
+    let is_whole = week.clone().count() >= SESSIONS;
+    is_whole.then(|| (newest, week.map(|session| session.total_net_flow_btc).sum()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stored::FlowSource;
 
     fn stored(fund: &str, date: &str, btc: f64, source: &str) -> EtfFund {
         EtfFund {
@@ -192,6 +206,36 @@ mod tests {
             total_aum_usd: 1.0,
             source: source.to_owned(),
         }
+    }
+
+    #[test]
+    fn a_week_with_sessions_missing_has_no_flow() {
+        let sessions = |days: &[&str]| -> Vec<EtfSession> {
+            days.iter()
+                .map(|day| EtfSession {
+                    date: (*day).to_owned(),
+                    total_net_flow_btc: 1.0,
+                    total_net_flow_usd: 1.0,
+                    total_holdings_btc: 1.0,
+                    flows: Vec::new(),
+                    flow_source_status: Some(FlowSource::Cryptoetf),
+                    collected_on: None,
+                    liquidations_long_24h_usd: None,
+                    liquidations_short_24h_usd: None,
+                    liquidations_total_24h_usd: None,
+                })
+                .collect()
+        };
+        let flow = |days: &[&str]| week_flow(&sessions(days)).map(|(_, flow)| flow);
+        // A new deployment, and two sessions that were not collected.
+        assert_eq!(flow(&["2026-12-18"]), None);
+        assert_eq!(
+            flow(&["2026-12-11", "2026-12-14", "2026-12-17", "2026-12-18"]),
+            None
+        );
+        // A holiday on Friday the 25th.
+        let christmas = ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28"];
+        assert_eq!(flow(&christmas), Some(4.0));
     }
 
     #[test]
