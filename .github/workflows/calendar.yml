@@ -1,0 +1,22 @@
+name: Fed calendar
+
+# The dates of the Fed meetings are written by hand, a year at a time.
+on:
+  schedule:
+    - cron: "17 5 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runway:
+    name: Three months of meetings ahead
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - run: cargo test -p domain --locked the_fed_calendar_has_runway -- --ignored

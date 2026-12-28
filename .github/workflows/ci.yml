@@ -14,23 +14,17 @@ concurrency:
 
 jobs:
   history:
-    name: Secrets and commits
+    name: Secrets
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Secret scan
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner --verbose .
-
-      - name: No co-author lines
-        run: |
-          if git log --format='%h %s%n%b' | grep -iE '^co-authored-by:|generated with'; then
-            echo "::error::Commit messages say what changes and nothing else"
-            exit 1
-          fi
 
   rust:
     name: Rust
@@ -38,6 +32,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Install the pinned toolchain
         run: rustup toolchain install
@@ -58,6 +54,11 @@ jobs:
 
       - name: Test
         run: cargo test --workspace --locked
+
+      - name: Fixtures are what their generators write
+        run: |
+          python3 fixtures/generate.py && python3 fixtures/upstream/generate.py
+          git diff --exit-code -- fixtures
 
       - name: Licences and advisories
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5

@@ -7,8 +7,10 @@ Description: >-
 Parameters:
   Repository:
     Type: String
-    AllowedPattern: "[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
-    Description: owner/name
+    AllowedPattern: "[A-Za-z0-9-]+(@[0-9]+)?/[A-Za-z0-9._-]+(@[0-9]+)?"
+    Description: >-
+      owner/name, or owner@id/name@id if GitHub puts the ids in the subject of the
+      tokens of this repository
   Prefix:
     Type: String
     Default: btc

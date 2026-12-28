@@ -6,14 +6,38 @@ Parameters:
     Type: String
     Default: btc
     Description: Starts the name of everything created here
-  NewsModelId:
+  InferenceArea:
     Type: String
-    Default: eu.anthropic.claude-haiku-4-5-20251001-v1:0
-    Description: Bedrock model or inference profile that classifies the headlines
-  PredictionModelId:
+    Default: eu
+    AllowedPattern: "[a-z]+"
+    Description: Start of the Bedrock inference profiles of your region, such as eu, us, apac or global
+  NewsModel:
     Type: String
-    Default: eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+    Default: anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Bedrock model that classifies the headlines
+  PredictionModel:
+    Type: String
+    Default: anthropic.claude-sonnet-4-5-20250929-v1:0
     Description: The one that makes the daily forecast
+  ApiConcurrency:
+    Type: String
+    Default: ""
+    AllowedPattern: "[0-9]*"
+    Description: >-
+      Most copies of the API at once, to cap what a flood of calls costs. Empty for
+      no limit of its own; a new account may be too small to reserve any
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Where to write when the functions fail or the month costs more than MonthlyBudget. Empty for nowhere
+  MonthlyBudget:
+    Type: Number
+    Default: 10
+    Description: In US dollars, of the whole account
+
+Conditions:
+  LimitsApi: !Not [!Equals [!Ref ApiConcurrency, ""]]
+  Alerts: !Not [!Equals [!Ref AlertEmail, ""]]
 
 Resources:
   PriceSnapshots:
@@ -75,6 +99,7 @@ Resources:
         - { AttributeName: timestamp, KeyType: RANGE }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
 
+  # Kept for ever and read nowhere else again.
   InstitutionalSnapshots:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -88,6 +113,7 @@ Resources:
       KeySchema:
         - { AttributeName: entity, KeyType: HASH }
         - { AttributeName: date, KeyType: RANGE }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   OptionsSnapshots:
     Type: AWS::DynamoDB::Table
@@ -119,6 +145,7 @@ Resources:
         - { AttributeName: published_at, KeyType: RANGE }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
 
+  # Kept for ever and read nowhere else again.
   Predictions:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -132,6 +159,7 @@ Resources:
       KeySchema:
         - { AttributeName: pk, KeyType: HASH }
         - { AttributeName: created_at, KeyType: RANGE }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
 
   ApiToken:
     Type: AWS::SecretsManager::Secret
@@ -226,8 +254,10 @@ Resources:
               - Effect: Allow
                 Action: bedrock:InvokeModel
                 Resource:
-                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*
-                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${InferenceArea}.${NewsModel}
+                  - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${InferenceArea}.${PredictionModel}
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/${NewsModel}
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/${PredictionModel}
 
   Api:
     Type: AWS::Lambda::Function
@@ -240,6 +270,7 @@ Resources:
       Role: !GetAtt ApiRole.Arn
       MemorySize: 512
       Timeout: 15
+      ReservedConcurrentExecutions: !If [LimitsApi, !Ref ApiConcurrency, !Ref AWS::NoValue]
       Environment:
         Variables:
           DYNAMODB_TABLE_PREFIX: !Ref Prefix
@@ -284,8 +315,8 @@ Resources:
         Variables:
           DYNAMODB_TABLE_PREFIX: !Ref Prefix
           API_KEYS_SECRET_ID: !Ref ApiKeys
-          NEWS_MODEL_ID: !Ref NewsModelId
-          PREDICTION_MODEL_ID: !Ref PredictionModelId
+          NEWS_MODEL_ID: !Sub ${InferenceArea}.${NewsModel}
+          PREDICTION_MODEL_ID: !Sub ${InferenceArea}.${PredictionModel}
           RUST_LOG: info
 
   SchedulerRole:
@@ -384,6 +415,64 @@ Resources:
         Arn: !GetAtt Collector.Arn
         RoleArn: !GetAtt SchedulerRole.Arn
         Input: '{"domain":"prediction"}'
+
+  # The address of a subscription has to be confirmed from the message it gets.
+  Alarms:
+    Type: AWS::SNS::Topic
+    Condition: Alerts
+    Properties:
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref AlertEmail }
+
+  ApiErrors:
+    Type: AWS::CloudWatch::Alarm
+    Condition: Alerts
+    Properties:
+      AlarmDescription: The API could not answer
+      Namespace: AWS/Lambda
+      MetricName: Url5xxCount
+      Dimensions: [{ Name: FunctionName, Value: !Ref Api }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+  CollectorErrors:
+    Type: AWS::CloudWatch::Alarm
+    Condition: Alerts
+    Properties:
+      AlarmDescription: A collector ended without storing anything
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Collector }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: Alerts
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudget, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - { SubscriptionType: EMAIL, Address: !Ref AlertEmail }
 
 Outputs:
   Url:
