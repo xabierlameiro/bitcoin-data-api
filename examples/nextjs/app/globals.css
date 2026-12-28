@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+section,
+footer {
+  margin-block: 2rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  text-align: left;
+  vertical-align: top;
+}
+
+th[scope="row"] {
+  font-weight: normal;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.75rem;
+}
+
+li p {
+  margin: 0 0 0.5rem;
+}
+
+.spot {
+  font-size: 1.75rem;
+}
+
+.spot .note {
+  font-size: 1rem;
+}
+
+.verdict {
+  text-transform: capitalize;
+}
+
+.note {
+  color: color-mix(in srgb, CanvasText 70%, Canvas);
+  font-size: 0.875rem;
+}

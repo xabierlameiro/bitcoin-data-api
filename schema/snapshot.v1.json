@@ -51,7 +51,7 @@
       "$ref": "#/$defs/Technical"
     },
     "trend": {
-      "$ref": "#/$defs/Section"
+      "$ref": "#/$defs/TrendScoreSection"
     }
   },
   "required": [
@@ -460,6 +460,40 @@
         "risks",
         "is_overtaken",
         "contradicts_confluence"
+      ]
+    },
+    "ForecastSection": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/Forecast",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
       ]
     },
     "Fund": {
@@ -996,10 +1030,10 @@
       "type": "object",
       "properties": {
         "latest": {
-          "$ref": "#/$defs/Section2"
+          "$ref": "#/$defs/ForecastSection"
         },
         "record": {
-          "$ref": "#/$defs/Section3"
+          "$ref": "#/$defs/TrackRecordSection"
         }
       },
       "required": [
@@ -1172,122 +1206,6 @@
             "status",
             "reason",
             "source"
-          ]
-        }
-      ]
-    },
-    "Record": {
-      "type": "object",
-      "properties": {
-        "horizons": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/HorizonRecord"
-          }
-        }
-      },
-      "required": [
-        "horizons"
-      ]
-    },
-    "Section": {
-      "description": "A part that is either there in full or not at all.",
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "status": {
-              "type": "string",
-              "const": "available"
-            }
-          },
-          "$ref": "#/$defs/TrendScore",
-          "required": [
-            "status"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "reason": {
-              "$ref": "#/$defs/MissingReason"
-            },
-            "status": {
-              "type": "string",
-              "const": "unavailable"
-            }
-          },
-          "required": [
-            "status",
-            "reason"
-          ]
-        }
-      ]
-    },
-    "Section2": {
-      "description": "A part that is either there in full or not at all.",
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "status": {
-              "type": "string",
-              "const": "available"
-            }
-          },
-          "$ref": "#/$defs/Forecast",
-          "required": [
-            "status"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "reason": {
-              "$ref": "#/$defs/MissingReason"
-            },
-            "status": {
-              "type": "string",
-              "const": "unavailable"
-            }
-          },
-          "required": [
-            "status",
-            "reason"
-          ]
-        }
-      ]
-    },
-    "Section3": {
-      "description": "A part that is either there in full or not at all.",
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "status": {
-              "type": "string",
-              "const": "available"
-            }
-          },
-          "$ref": "#/$defs/Record",
-          "required": [
-            "status"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "reason": {
-              "$ref": "#/$defs/MissingReason"
-            },
-            "status": {
-              "type": "string",
-              "const": "unavailable"
-            }
-          },
-          "required": [
-            "status",
-            "reason"
           ]
         }
       ]
@@ -1592,6 +1510,54 @@
         "strong_bear"
       ]
     },
+    "TrackRecord": {
+      "type": "object",
+      "properties": {
+        "horizons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HorizonRecord"
+          }
+        }
+      },
+      "required": [
+        "horizons"
+      ]
+    },
+    "TrackRecordSection": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/TrackRecord",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
     "TrendScore": {
       "type": "object",
       "properties": {
@@ -1613,6 +1579,40 @@
         "score",
         "tier",
         "components"
+      ]
+    },
+    "TrendScoreSection": {
+      "description": "A part that is either there in full or not at all.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "$ref": "#/$defs/TrendScore",
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/MissingReason"
+            },
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
       ]
     },
     "Unit": {

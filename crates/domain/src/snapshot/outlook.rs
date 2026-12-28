@@ -42,7 +42,9 @@ pub struct Prediction {
     pub record: Section<Record>,
 }
 
+// `Record` is a type of TypeScript.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
+#[schemars(rename = "TrackRecord")]
 pub struct Record {
     pub horizons: Vec<HorizonRecord>,
 }

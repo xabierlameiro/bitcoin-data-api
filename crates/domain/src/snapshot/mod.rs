@@ -36,6 +36,7 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// A part that is either there in full or not at all.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
+#[schemars(rename = "{T}Section")]
 pub enum Section<T> {
     Available(T),
     Unavailable { reason: MissingReason },

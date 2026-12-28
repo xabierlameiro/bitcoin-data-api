@@ -67,3 +67,24 @@ jobs:
         run: |
           pip install --user --break-system-packages cargo-lambda==1.9.2 ziglang==0.17.1
           cargo lambda build --release --arm64 --locked -p api -p collector
+
+  example:
+    name: Next.js example
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/nextjs
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Types are the ones of the schema
+        run: npm run types && git diff --exit-code -- lib
+
+      - name: Check and build
+        run: npm run check && npm run build

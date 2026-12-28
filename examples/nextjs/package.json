@@ -1,0 +1,27 @@
+{
+  "name": "bitcoin-data-api-nextjs-example",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "tsc --noEmit",
+    "types": "json2ts -i ../../schema/snapshot.v1.json -o lib/snapshot.gen.ts --additionalProperties=false --bannerComment \"// Generated from schema/snapshot.v1.json by 'npm run types'. Do not edit.\""
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "json-schema-to-typescript": "17.0.2",
+    "typescript": "7.1.2"
+  }
+}
