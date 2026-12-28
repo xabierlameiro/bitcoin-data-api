@@ -1,0 +1,23 @@
+name: A new source
+description: For a figure that is missing or that has a better origin
+labels: [source]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Address of the source
+    validations:
+      required: true
+  - type: textarea
+    id: terms
+    attributes:
+      label: Its terms
+      description: A link and the sentence that allows showing the figure on a public page
+    validations:
+      required: true
+  - type: textarea
+    id: figure
+    attributes:
+      label: What it would give
+    validations:
+      required: true

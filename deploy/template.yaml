@@ -270,7 +270,8 @@ Resources:
       Role: !GetAtt ApiRole.Arn
       MemorySize: 512
       Timeout: 15
-      ReservedConcurrentExecutions: !If [LimitsApi, !Ref ApiConcurrency, !Ref AWS::NoValue]
+      ReservedConcurrentExecutions:
+        !If [LimitsApi, !Ref ApiConcurrency, !Ref AWS::NoValue]
       Environment:
         Variables:
           DYNAMODB_TABLE_PREFIX: !Ref Prefix

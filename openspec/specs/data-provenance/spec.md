@@ -38,17 +38,6 @@ collected at. One made of several SHALL show the day they all refer to.
 - **WHEN** the balance sheet is of a Wednesday and the reverse repo is newer
 - **THEN** both SHALL be taken for that Wednesday, and that SHALL be the date
 
-### Requirement: A copy is dated by what it copies
-
-A balance read from a page that copies the fund sponsors SHALL carry the date of
-the session it belongs to, worked out from the largest fund a sponsor answered
-for.
-
-#### Scenario: The tracker is a session behind
-
-- **WHEN** the tracker's balance for that fund is not the sponsor's
-- **THEN** its rows SHALL be dated the weekday before
-
 ### Requirement: A stand-in says so
 
 A figure that approximates another SHALL be marked as a proxy and name what it
@@ -62,8 +51,8 @@ index.
 
 ### Requirement: An old balance keeps its date
 
-When neither a fund's sponsor nor the tracker answers, its last stored balance
-SHALL be used with its own date, so that the total does not leave the fund out.
+When the balance of a fund cannot be read, its last stored one SHALL be used with
+its own date, so that the total does not leave the fund out.
 
 #### Scenario: One fund not read
 

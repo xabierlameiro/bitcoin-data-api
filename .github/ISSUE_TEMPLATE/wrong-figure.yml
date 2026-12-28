@@ -1,0 +1,18 @@
+name: A figure is wrong
+description: It does not match its source, or its label says something else
+labels: [data]
+body:
+  - type: input
+    id: figure
+    attributes:
+      label: Figure
+      placeholder: onchain.mvrv
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it says and what it should say
+      description: With the date of the figure and a link to where the right one is
+    validations:
+      required: true

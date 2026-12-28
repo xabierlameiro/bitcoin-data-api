@@ -36,20 +36,50 @@ leaves the week.
 
 ### Requirement: Old figures are not current ones
 
-On-chain valuation and flows more than three days old SHALL be unavailable. A
-monthly figure that cannot be read SHALL be replaced by the last one for up to
-100 days, and a weekly one for up to 14, with its own date.
+Every figure SHALL be checked against the longest age of its kind when the
+document is built. Past it, it SHALL be unavailable as `stale` and SHALL not vote.
 
-#### Scenario: The source stops
+| Figure                                  | Longest age |
+| --------------------------------------- | ----------- |
+| Price                                   | 2 hours     |
+| Mempool, mining, funding, options       | 6 hours     |
+| Forecast                                | 48 hours    |
+| Headlines                               | 72 hours    |
+| Fear & Greed                            | 2 days      |
+| Daily closes, valuation, exchange flows | 3 days      |
+| Exchange rates of the dollar index      | 6 days      |
+| ETF flows                               | 7 days      |
+| Fed funds, 10-year yield, gold          | 10 days     |
+| ETF balances                            | 14 days     |
+| Fed balance sheet                       | 21 days     |
+| M2, CPI                                 | 100 days    |
 
-- **WHEN** the newest day of the source is four days old
-- **THEN** MVRV SHALL be unavailable
+#### Scenario: A collector stops
+
+- **WHEN** the newest MVRV is four days old
+- **THEN** it SHALL be unavailable as `stale`, whatever the tables hold
+
+#### Scenario: Only one source stops
+
+- **WHEN** the price is three hours old and the rest is on time
+- **THEN** only the figures of the price SHALL be `stale`
+
+### Requirement: A year is a year
+
+The high and the low of one year SHALL need 365 daily closes. An average SHALL
+need closes of consecutive days.
+
+#### Scenario: A day is missing
+
+- **WHEN** there is no close of a day in the last 111
+- **THEN** the 111-day average SHALL be unavailable
 
 ### Requirement: An indicator follows its definition
 
 An indicator with a known name SHALL be worked out as published: RSI with
-Wilder's smoothing, the Pi Cycle with simple averages, a correlation on daily
-returns paired by date. Without enough history it SHALL be unavailable.
+Wilder's smoothing, the Pi Cycle and the hash ribbon with simple averages, the
+yearly inflation with the index that is not seasonally adjusted, a correlation on
+daily returns paired by date. Without enough history it SHALL be unavailable.
 
 #### Scenario: Too few daily closes
 
