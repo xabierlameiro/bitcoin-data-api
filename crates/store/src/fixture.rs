@@ -1,10 +1,12 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use domain::stored::FearAndGreed;
+use jiff::Timestamp;
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::query::{Query, Range};
+use crate::query::{Query, Range, Table};
 
 #[derive(Debug, Error)]
 pub enum FixtureError {
@@ -28,6 +30,21 @@ impl Fixture {
         Ok(Self {
             tables: serde_json::from_str(json)?,
         })
+    }
+
+    /// The moment of its newest price. Its figures are only recent then.
+    pub fn moment(&self) -> Option<Timestamp> {
+        let prices = self.tables.get(Table::Prices.layout().0)?;
+        prices
+            .iter()
+            .filter_map(|item| item["timestamp"].as_str()?.parse().ok())
+            .max()
+    }
+
+    /// Not a table: the API reads it from its site.
+    pub fn fear_and_greed(&self) -> Option<FearAndGreed> {
+        let index = self.tables.get("fear-and-greed")?.first()?;
+        serde_json::from_value(index.clone()).ok()
     }
 
     pub(crate) fn items(&self, query: &Query) -> Vec<Value> {

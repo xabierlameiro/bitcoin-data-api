@@ -1,10 +1,10 @@
 //! Flows and balances of the spot ETFs, and the liquidations of the day before.
 //! Twice a day: the flows of a session are published hours after it ends.
 
-use domain::calendar::utc_day;
+use domain::calendar::{parse_day, utc_day};
 use domain::collected::{EtfSnapshot, FUNDS, Liquidations, stamp};
 use domain::etf::{Balances, Flows, Session, TICKERS, holdings, largest, value_at};
-use domain::stored::{EtfFund, FlowSource};
+use domain::stored::{FlowSource, LastSession};
 use jiff::Timestamp;
 use reqwest::Client;
 use sources::{SourceError, binance, coinalyze, cryptoetf};
@@ -63,10 +63,11 @@ pub async fn fetch(client: &Client, keys: &Keys, now: Timestamp) -> Collected {
 
 /// The item to store, unless there is no balance, new or stored. `last` is None
 /// when it could not be read: an item without some funds would then take the place
-/// of the only one that has them.
+/// of the only one that has them. The second run of a day writes over the first
+/// one, so it keeps the liquidations it cannot read.
 pub fn item(
     collected: Collected,
-    last: Option<&[EtfFund]>,
+    last: Option<Option<&LastSession>>,
     now: Timestamp,
     report: &mut Report,
 ) -> Result<Option<Item>, serde_json::Error> {
@@ -84,7 +85,11 @@ pub fn item(
     let price = report.kept("binance_spot", collected.price);
     let liquidations = report.kept("coinalyze", collected.liquidations);
 
-    let mut rows = holdings(balances.as_ref(), last.unwrap_or_default());
+    let before = last.flatten();
+    let mut rows = holdings(
+        balances.as_ref(),
+        before.map_or(&[][..], |session| session.flows.as_slice()),
+    );
     let incomplete = rows.len() < TICKERS.len();
     if rows.is_empty() || (incomplete && last.is_none()) {
         return Ok(None);
@@ -103,12 +108,24 @@ pub fn item(
         flows.assign(&mut rows);
     }
     let (largest_inflow_fund, largest_outflow_fund) = largest(&rows);
+    let date = flows
+        .as_ref()
+        .map_or_else(|| utc_day(now), |flows| flows.session.date)
+        .to_string();
+    let liquidations = liquidations.or_else(|| {
+        let of_today = |session: &&LastSession| {
+            let collected_on = session.collected_on.as_deref().and_then(parse_day);
+            session.date == date && collected_on == Some(utc_day(now))
+        };
+        let replaced = before.filter(of_today)?;
+        Some(Liquidations {
+            long: replaced.liquidations_long_24h_usd?,
+            short: replaced.liquidations_short_24h_usd?,
+        })
+    });
     let snapshot = EtfSnapshot {
         entity: FUNDS,
-        date: flows
-            .as_ref()
-            .map_or_else(|| utc_day(now), |flows| flows.session.date)
-            .to_string(),
+        date,
         collected_on: stamp(now),
         total_net_flow_btc: flows
             .as_ref()
@@ -138,9 +155,14 @@ pub async fn run(
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
-    let (collected, last) = tokio::join!(fetch(client, keys, now), history.last_funds());
-    let last = report.kept("last_funds", last);
-    if let Some(item) = item(collected, last.as_deref(), now, &mut report)? {
+    let (collected, last) = tokio::join!(fetch(client, keys, now), history.last_session());
+    let last = report.kept("last_session", last);
+    if let Some(item) = item(
+        collected,
+        last.as_ref().map(Option::as_ref),
+        now,
+        &mut report,
+    )? {
         report.write(store, "institutional", &item).await;
     }
     Ok(report)

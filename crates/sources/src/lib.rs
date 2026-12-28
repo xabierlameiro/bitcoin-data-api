@@ -19,6 +19,7 @@ pub mod treasury;
 
 use std::time::Duration;
 
+use reqwest::redirect::Policy;
 use reqwest::{Client, RequestBuilder};
 use serde::de::DeserializeOwned;
 use thiserror::Error;
@@ -33,6 +34,8 @@ pub enum SourceError {
     Request(reqwest::Error),
     #[error("unusable answer: {0}")]
     Unusable(&'static str),
+    #[error("not the expected JSON: {0}")]
+    Json(#[from] serde_json::Error),
 }
 
 impl From<reqwest::Error> for SourceError {
@@ -41,18 +44,36 @@ impl From<reqwest::Error> for SourceError {
     }
 }
 
+/// No answer is read past this. The largest is a file of 9 MB.
+const LARGEST: usize = 32 * 1024 * 1024;
+const REDIRECTS: usize = 3;
+
 pub fn client() -> Result<Client, SourceError> {
     Ok(Client::builder()
         .user_agent(USER_AGENT)
+        .https_only(true)
+        .redirect(Policy::limited(REDIRECTS))
         .timeout(TIMEOUT)
         .build()?)
 }
 
+async fn body(request: RequestBuilder) -> Result<Vec<u8>, SourceError> {
+    let mut response = request.send().await?.error_for_status()?;
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if body.len() + chunk.len() > LARGEST {
+            return Err(SourceError::Unusable("the answer is too large"));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
 async fn answer<T: DeserializeOwned>(request: RequestBuilder) -> Result<T, SourceError> {
-    Ok(request.send().await?.error_for_status()?.json().await?)
+    Ok(serde_json::from_slice(&body(request).await?)?)
 }
 
 /// An answer that is not JSON.
 async fn page(request: RequestBuilder) -> Result<String, SourceError> {
-    Ok(request.send().await?.error_for_status()?.text().await?)
+    Ok(String::from_utf8_lossy(&body(request).await?).into_owned())
 }

@@ -8,8 +8,6 @@ use serde::Serialize;
 pub enum SourceId {
     Coingecko,
     Binance,
-    Deribit,
-    Tftc,
     Cryptoetf,
     Coinmetrics,
     MempoolSpace,
@@ -23,15 +21,8 @@ pub enum SourceId {
     AlternativeMe,
     /// Finds the headlines. Each one is its outlet's.
     Gdelt,
-    Blackrock,
-    Bitwise,
-    Fidelity,
-    Bitbo,
-    AlphaVantage,
-    /// The stored label names a source this list does not know.
-    Unlisted,
     /// Worked out here from other readings.
-    BtcIntel,
+    Derived,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -39,16 +30,20 @@ pub struct SourceCredit {
     pub id: SourceId,
     pub name: &'static str,
     pub url: &'static str,
-    /// Null until the source's terms have been read and recorded.
+    /// Null when the source has terms of its own and no licence with a name.
     pub license: Option<&'static str>,
+    pub license_url: Option<&'static str>,
+    /// What the source asks to be shown with its figures, in its words.
+    pub notice: Option<&'static str>,
 }
 
+const CC_BY_NC: &str = "https://creativecommons.org/licenses/by-nc/4.0/";
+const CC_BY_NC_SA: &str = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
+
 impl SourceId {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 15] = [
         Self::Coingecko,
         Self::Binance,
-        Self::Deribit,
-        Self::Tftc,
         Self::Cryptoetf,
         Self::Coinmetrics,
         Self::MempoolSpace,
@@ -61,13 +56,7 @@ impl SourceId {
         Self::Coinalyze,
         Self::AlternativeMe,
         Self::Gdelt,
-        Self::Blackrock,
-        Self::Bitwise,
-        Self::Fidelity,
-        Self::Bitbo,
-        Self::AlphaVantage,
-        Self::Unlisted,
-        Self::BtcIntel,
+        Self::Derived,
     ];
 
     pub fn credit(self) -> SourceCredit {
@@ -77,12 +66,6 @@ impl SourceId {
                 "Binance",
                 "https://www.binance.com",
                 Some("CC BY-NC-SA 4.0"),
-            ),
-            Self::Deribit => ("Deribit", "https://www.deribit.com", None),
-            Self::Tftc => (
-                "TFTC, with data provided by SoSoValue",
-                "https://www.tftc.io/bitcoin-etf-flows/",
-                None,
             ),
             Self::Cryptoetf => ("cryptoetf.today", "https://cryptoetf.today", None),
             Self::Coinmetrics => (
@@ -124,13 +107,7 @@ impl SourceId {
                 None,
             ),
             Self::Gdelt => ("The GDELT Project", "https://www.gdeltproject.org", None),
-            Self::Blackrock => ("BlackRock", "https://www.blackrock.com", None),
-            Self::Bitwise => ("Bitwise", "https://bitbetf.com", None),
-            Self::Fidelity => ("Fidelity", "https://institutional.fidelity.com", None),
-            Self::Bitbo => ("Bitbo", "https://bitbo.io/treasuries/us-etfs/", None),
-            Self::AlphaVantage => ("Alpha Vantage", "https://www.alphavantage.co", None),
-            Self::Unlisted => ("Unlisted source", "", None),
-            Self::BtcIntel => (
+            Self::Derived => (
                 "bitcoin-data-api",
                 "https://github.com/xabierlameiro/bitcoin-data-api",
                 Some("MIT"),
@@ -141,23 +118,34 @@ impl SourceId {
             name,
             url,
             license,
+            license_url: match self {
+                Self::Binance => Some(CC_BY_NC_SA),
+                Self::Coinmetrics => Some(CC_BY_NC),
+                _ => None,
+            },
+            notice: self.notice(),
         }
     }
 
-    /// The collectors record who supplied each fund's holdings as free text.
-    pub fn from_holdings_label(label: &str) -> Self {
-        let known = [
-            ("cryptoetf", Self::Cryptoetf),
-            ("blackrock", Self::Blackrock),
-            ("bitwise", Self::Bitwise),
-            ("fidelity", Self::Fidelity),
-            ("bitbo", Self::Bitbo),
-            ("av_", Self::AlphaVantage),
-        ];
-        known
-            .into_iter()
-            .find(|(prefix, _)| label.starts_with(prefix))
-            .map_or(Self::Unlisted, |(_, source)| source)
+    fn notice(self) -> Option<&'static str> {
+        match self {
+            Self::Coingecko => Some("Powered by CoinGecko."),
+            Self::NewYorkFed => Some(
+                "The Effective Federal Funds Rate is subject to the Terms of Use posted at newyorkfed.org. The New York Fed is not responsible for its publication here, does not sanction or endorse any particular republication, and has no liability for your use.",
+            ),
+            Self::Bls => Some(
+                "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.",
+            ),
+            _ => None,
+        }
+    }
+
+    /// As it is written in the document.
+    pub fn name(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|name| name.as_str().map(str::to_owned))
+            .unwrap_or_default()
     }
 }
 
@@ -175,29 +163,12 @@ mod tests {
     fn the_readme_credits_every_source() {
         let readme = include_str!("../../../README.md");
         for source in SourceId::ALL {
-            // Neither is a source: one is this project, the other an old label.
-            if matches!(source, SourceId::BtcIntel | SourceId::Unlisted) {
+            if source == SourceId::Derived {
                 continue;
             }
             let credit = source.credit();
             let link = format!("[{}]({})", credit.name, credit.url);
             assert!(readme.contains(&link), "{link}");
-        }
-    }
-
-    #[test]
-    fn labels_written_by_the_collectors_are_recognised() {
-        let labels = [
-            ("cryptoetf_estimated+carried", SourceId::Cryptoetf),
-            ("blackrock_holdings_csv", SourceId::Blackrock),
-            ("bitwise_fund_page", SourceId::Bitwise),
-            ("fidelity_research_quote+carried", SourceId::Fidelity),
-            ("bitbo_etf_tracker", SourceId::Bitbo),
-            ("av_etf_profile", SourceId::AlphaVantage),
-            ("someone_else", SourceId::Unlisted),
-        ];
-        for (label, source) in labels {
-            assert_eq!(SourceId::from_holdings_label(label), source);
         }
     }
 }

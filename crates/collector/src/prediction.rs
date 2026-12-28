@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use domain::claims::check_forecast;
-use domain::collected::stamp;
+use domain::collected::{FORECASTS, stamp};
 use domain::prediction::{Context, Forecast, PROMPT_VERSION, SYSTEM};
 use jiff::Timestamp;
 use serde::Serialize;
@@ -82,7 +82,7 @@ pub fn item(
     now: Timestamp,
 ) -> Result<Item, PredictError> {
     let mut forecast: Forecast = serde_json::from_str(without_fence(&answer.text))?;
-    if !forecast.is_valid() {
+    if !forecast.is_valid(context.price_usd) {
         return Err(PredictError::Invalid);
     }
     for claim in check_forecast(&mut forecast, context) {
@@ -90,7 +90,7 @@ pub fn item(
     }
     let created_at = stamp(now);
     let prediction = Prediction {
-        pk: "PREDICTION",
+        pk: FORECASTS,
         id: Uuid::new_v5(
             &Uuid::NAMESPACE_URL,
             format!("PREDICTION {created_at}").as_bytes(),

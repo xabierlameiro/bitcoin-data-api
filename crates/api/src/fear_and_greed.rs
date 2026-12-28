@@ -12,6 +12,15 @@ use serde::Deserialize;
 const URL: &str = "https://api.alternative.me/fng/?limit=1";
 const TIMEOUT: Duration = Duration::from_secs(2);
 
+const USER_AGENT: &str = concat!("bitcoin-data-api/", env!("CARGO_PKG_VERSION"));
+
+pub fn client() -> reqwest::Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .https_only(true)
+        .build()
+}
+
 #[derive(Deserialize)]
 struct Answer {
     data: Vec<Entry>,

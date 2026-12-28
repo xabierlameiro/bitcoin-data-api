@@ -1,10 +1,11 @@
 //! Which items the document needs. A table that fails costs its own section and
 //! nothing else, and is logged by name.
 
+use domain::collected::{BITCOIN, ECONOMY, FORECASTS, FUNDING, FUNDS, NETWORK, OPTIONS};
 use domain::headlines::outlets;
 use domain::history::{FundingRow, MacroRow, OnchainRow};
 use domain::snapshot::{Background, Inputs, Loaded, newest_first};
-use domain::stored::{Headline, Options, PredictionTargets};
+use domain::stored::{Headline, PredictionTargets};
 use futures_util::future::join_all;
 use jiff::{SignedDuration, Timestamp};
 use serde::Deserialize;
@@ -55,58 +56,30 @@ struct FundingFields {
     funding_rate_pct: f64,
 }
 
-/// Before December 2026 they were Deribit's, so the newest of the two is the one
-/// in use.
-fn newer(binance: Loaded<Options>, deribit: Loaded<Options>) -> Loaded<Options> {
-    match (binance, deribit) {
-        (Loaded::Found(binance), Loaded::Found(deribit)) => {
-            Loaded::Found(if deribit.timestamp > binance.timestamp {
-                deribit
-            } else {
-                binance
-            })
-        }
-        (Loaded::Empty, deribit) => deribit,
-        (binance, _) => binance,
-    }
-}
-
 impl Store {
     /// The current readings.
     pub async fn inputs(&self) -> Inputs {
         let latest = |table, partition| self.newest(table, partition);
-        let (
-            price,
-            bars,
-            economy,
-            onchain,
-            etf_sessions,
-            funding,
-            options,
-            deribit,
-            headlines,
-            prediction,
-        ) = tokio::join!(
-            latest(Table::Prices, "BTCUSD"),
+        let (price, bars, economy, onchain, etf_sessions, funding, options, headlines, prediction) = tokio::join!(
+            latest(Table::Prices, BITCOIN),
             self.list_up_to_now(Query {
                 table: Table::DailyBars,
-                partition: "BTCUSD",
+                partition: BITCOIN,
                 range: Range::Newest(DAILY_BARS),
                 fields: &["date", "high", "low", "close"],
             }),
-            self.newest(Table::Macro, "COMPOSITE"),
-            self.newest(Table::Onchain, "MEMPOOL"),
+            self.newest(Table::Macro, ECONOMY),
+            self.newest(Table::Onchain, NETWORK),
             self.list_up_to_now(Query {
                 table: Table::Institutional,
-                partition: "ETF_AGGREGATE",
+                partition: FUNDS,
                 range: Range::Newest(SESSIONS),
                 fields: &[],
             }),
-            self.newest(Table::Options, "binance"),
-            self.newest(Table::Options, "binance_options"),
-            self.newest(Table::Options, "deribit"),
+            self.newest(Table::Options, FUNDING),
+            self.newest(Table::Options, OPTIONS),
             self.headlines(),
-            self.newest(Table::Predictions, "PREDICTION"),
+            self.newest(Table::Predictions, FORECASTS),
         );
         Inputs {
             price,
@@ -115,7 +88,7 @@ impl Store {
             onchain,
             etf_sessions,
             funding,
-            options: newer(options, deribit),
+            options,
             headlines,
             prediction,
         }
@@ -128,7 +101,7 @@ impl Store {
         let (economy, onchain, funding, predictions) = tokio::join!(
             self.list::<MacroFields>(Query {
                 table: Table::Macro,
-                partition: "COMPOSITE",
+                partition: ECONOMY,
                 range: since(SNAPSHOT_DAYS),
                 fields: &[
                     "snapshot_at",
@@ -138,7 +111,7 @@ impl Store {
             }),
             self.list::<OnchainFields>(Query {
                 table: Table::Onchain,
-                partition: "MEMPOOL",
+                partition: NETWORK,
                 range: since(SNAPSHOT_DAYS),
                 fields: &[
                     "timestamp",
@@ -151,13 +124,13 @@ impl Store {
             }),
             self.list::<FundingFields>(Query {
                 table: Table::Options,
-                partition: "binance",
+                partition: FUNDING,
                 range: since(SNAPSHOT_DAYS),
                 fields: &["timestamp", "funding_rate_pct"],
             }),
             self.list::<PredictionTargets>(Query {
                 table: Table::Predictions,
-                partition: "PREDICTION",
+                partition: FORECASTS,
                 range: since(PREDICTION_DAYS),
                 fields: &["created_at", "baseline_price_usd", "price_targets"],
             }),
@@ -348,40 +321,5 @@ mod tests {
         );
         let inputs = store.inputs().await;
         assert_eq!(inputs.bars.get().map(Vec::len), Some(1));
-    }
-
-    fn options(exchange: &str, timestamp: &str) -> Loaded<Options> {
-        Loaded::Found(Options {
-            exchange: exchange.to_owned(),
-            timestamp: timestamp.to_owned(),
-            implied_volatility_30d: None,
-            skew_25d_1m_pct: None,
-        })
-    }
-
-    #[test]
-    fn the_newest_options_are_the_ones_in_use() {
-        let chosen = |binance, deribit| newer(binance, deribit).get().map(|i| i.exchange.clone());
-        let [early, late] = ["2026-12-23T18:00:00.000Z", "2026-12-23T19:00:00.000Z"];
-        let binance = |at| options("binance_options", at);
-        let deribit = |at| options("deribit", at);
-        assert_eq!(
-            chosen(binance(late), deribit(early)).as_deref(),
-            Some("binance_options")
-        );
-        assert_eq!(
-            chosen(binance(early), deribit(late)).as_deref(),
-            Some("deribit")
-        );
-        assert_eq!(
-            chosen(Loaded::Empty, deribit(early)).as_deref(),
-            Some("deribit")
-        );
-        assert_eq!(
-            chosen(binance(early), Loaded::Empty).as_deref(),
-            Some("binance_options")
-        );
-        // An old Deribit item is no stand-in for one that cannot be read.
-        assert!(newer(Loaded::Failed, deribit(early)).has_failed());
     }
 }

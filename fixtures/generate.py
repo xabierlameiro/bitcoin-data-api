@@ -1,4 +1,4 @@
-"""Writes full.json and gaps.json: invented items in the shape the collectors store.
+"""Writes full.json and gaps.json: made-up items in the shape the collectors store.
 
 No figure or headline here was published by anyone. Both files are set on
 2026-12-22 and come out the same on every run.
@@ -12,11 +12,11 @@ from pathlib import Path
 
 NOW = datetime(2026, 12, 22, 15, 0, tzinfo=timezone.utc)
 FUNDS = {
-    "IBIT": (700_000, "blackrock_holdings_csv"),
-    "FBTC": (180_000, "fidelity_research_quote"),
-    "GBTC": (150_000, "bitbo_etf_tracker"),
-    "BITB": (40_000, "bitwise_fund_page"),
-    "ARKB": (30_000, "av_etf_profile"),
+    "IBIT": (700_000, "cryptoetf_reported"),
+    "FBTC": (180_000, "cryptoetf_reported"),
+    "GBTC": (150_000, "cryptoetf_reported"),
+    "BITB": (40_000, "cryptoetf_reported"),
+    "TBIT": (30_000, "cryptoetf_reported+carried"),
 }
 PUBLISHERS = ["CNBC", "NewsBTC", "Kitco", "investingLive", "Seeking Alpha"]
 
@@ -68,7 +68,7 @@ def macro(rng, moment):
         "m2": {"date": "2026-11-01", "value_billions_usd": 22_812.4, "yoy_change_pct": 4.87,
                "mom_change_pct": 0.3, "source": "federal_reserve_h6"},
         "cpi": {"date": "2026-11-01", "index_value": 331.2, "yoy_change_pct": 2.94,
-                "mom_change_pct": 0.2, "series_id": "CUSR0000SA0"},
+                "mom_change_pct": 0.2, "series_id": "CUUR0000SA0"},
         "dollar_index": dollar_index(moment, round(98 + rng.gauss(0, 0.6), 3)),
         "gold": {"date": str(moment.date()), "price_usd_oz": 4_123.4, "source": "national_bank_of_ukraine"},
         "ten_yr_yield": {"date": str(moment.date() - timedelta(days=1)), "yield_pct": 4.61,
@@ -88,7 +88,7 @@ def onchain(rng, moment):
         "fee_rate_50th_percentile_sat_vb": 2.7, "fee_rate_75th_percentile_sat_vb": 4.1,
         "fee_rate_fastest_sat_vb": 6.2, "hash_rate_th_s": 1_043_210_000, "difficulty": 1.4873e14,
         "difficulty_retarget_pct": -6.12, "block_height": 981_404,
-        "hash_ribbon_ema_30": 1021.4, "hash_ribbon_ema_60": 1033.9, "hash_ribbon_signal": "bearish",
+        "hash_ribbon_sma_30": 1021.4, "hash_ribbon_sma_60": 1033.9, "hash_ribbon_signal": "bearish",
         "puell_multiple": 0.83, "mvrv": round(1.42 + rng.gauss(0, 0.04), 4), "mvrv_z_score": -0.61,
         "exchange_reserve_btc": 2_612_345.6, "exchange_netflow_24h_btc": round(rng.gauss(-900, 3_000), 2),
         "exchange_netflow_7d_btc": -8_412.7, "ssr": 6.83,
@@ -117,7 +117,7 @@ def sessions(rng):
                 "total_net_flow_btc": round(sum(f["net_flow_btc"] for f in flows) + unlisted, 2),
                 "total_net_flow_usd": round(sum(f["net_flow_usd"] for f in flows) + unlisted * 75_000, 2),
                 "total_holdings_btc": sum(held for held, _ in FUNDS.values()),
-                "flow_source_status": "tftc_dataset", "collected_on": stamp(NOW),
+                "flow_source_status": "cryptoetf", "collected_on": stamp(NOW),
                 "liquidations_long_24h_usd": 243_100_000, "liquidations_short_24h_usd": 87_650_000,
                 "liquidations_total_24h_usd": 330_750_000,
             })
@@ -141,29 +141,20 @@ def options():
     }
 
 
-def deribit_options():
-    """As the Node collector stores them."""
-    return {
-        "exchange": "deribit", "timestamp": stamp(NOW), "source": "deribit", "dvol_30d": None,
-        "skew_25d_1m_pct": -4.12, "max_pain_price_usd": 80_000, "max_pain_expiry": "2026-12-25",
-        "put_call_ratio": 0.64, "underlying_price_usd": 75_100,
-    }
-
-
 def headlines(rng):
     items = []
     for index in range(14):
         published = NOW - timedelta(hours=index * 3 + 1)
         key = str(uuid.UUID(int=rng.getrandbits(128), version=4))
         items.append({
-            "id": key, "title": f"Invented headline number {index + 1}",
+            "id": key, "title": f"Made-up Bitcoin headline {index + 1}",
             "source_name": PUBLISHERS[index % len(PUBLISHERS)],
             "source_url": f"https://example.com/news/{index + 1}",
             "published_at": stamp(published), "fetched_at": stamp(NOW), "tags": [], "language": "en",
             "classification": {
                 "news_item_id": key, "sentiment": "bearish" if index % 3 else "bullish",
                 "sentiment_score": 0.1, "confidence": 0.8, "category": "Other", "themes": [],
-                "summary": "Invented.", "model_id": "example", "classified_at": stamp(NOW),
+                "summary": "Made up.", "model_id": "example", "classified_at": stamp(NOW),
             },
         })
     return items
@@ -191,7 +182,7 @@ def predictions(rng, bars):
                 "pk": "PREDICTION", "id": str(uuid.UUID(int=rng.getrandbits(128), version=4)),
                 "created_at": stamp(made), "data_snapshot_at": stamp(made - timedelta(minutes=30)),
                 "baseline_price_usd": base, "price_targets": targets, "prompt_version": "v1.0.0",
-                "rationale": "Invented.", "key_signals": ["An invented signal"], "risks": ["An invented risk"],
+                "rationale": "Made up.", "key_signals": ["A made-up signal"], "risks": ["A made-up risk"],
                 "model": {"model_id": "example", "provider": "amazon", "model_name": "Example",
                           "max_tokens": 1000, "temperature": 0.2},
             })
@@ -212,6 +203,8 @@ def full():
         "options-snapshots": [*(funding(rng, moment) for moment in moments), options()],
         "news-items": headlines(rng),
         "predictions": predictions(rng, bars),
+        # Not a table: the API reads it from its site.
+        "fear-and-greed": [{"value": 38, "observed_on": str(NOW.date())}],
     }
 
 
@@ -240,7 +233,8 @@ def gaps():
             fund["net_flow_btc"] = fund["net_flow_usd"] = 0
     for field in ("liquidations_long_24h_usd", "liquidations_short_24h_usd", "liquidations_total_24h_usd"):
         del tables["institutional-snapshots"][-1][field]
-    tables["options-snapshots"][-1] = deribit_options()
+    tables["options-snapshots"][-1]["implied_volatility_30d"] = None
+    del tables["fear-and-greed"]
     for item in tables["news-items"][:4]:
         del item["classification"]
     tables["predictions"] = tables["predictions"][-3:]

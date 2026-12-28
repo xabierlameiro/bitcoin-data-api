@@ -1,5 +1,8 @@
-//! Holds the collector to what the first version of this project, in TypeScript,
-//! stored for the same answers. The `.items.json` files are its items.
+//! What each domain stores for the answers in `fixtures/upstream`. The items are
+//! in the `.items.json` files. A change in one is either meant or a mistake, and
+//! the diff says which. To write them again:
+//!
+//! `UPDATE_ITEMS=1 cargo test -p collector --test items`
 
 #![allow(clippy::unwrap_used, clippy::panic)]
 
@@ -15,7 +18,7 @@ use domain::collected::LastKnown;
 use domain::etf::{Holding, TICKERS};
 use domain::headlines::{Article, Score};
 use domain::prediction::Context;
-use domain::stored::EtfFund;
+use domain::stored::LastSession;
 use jiff::civil::Date;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -45,7 +48,7 @@ fn recorded_price() -> price::Collected {
     price::Collected {
         snapshot: coingecko::snapshot(&answer(&answers, "coingecko"), NOW.parse().unwrap()),
         volume_delta: binance::volume_delta(&candles("futures")),
-        daily_bar: binance::daily_bar(&candles("spot")),
+        daily_bars: binance::daily_bars(&candles("spot")),
     }
 }
 
@@ -64,25 +67,29 @@ fn stored(item: &Item) -> Value {
     body
 }
 
-/// Field by field. A number is the same one whether or not it has a decimal
-/// point, and no difference is allowed: both sides do the same sums.
-fn assert_same(ours: &Value, theirs: &Value) {
-    let (ours, theirs) = (ours.as_object().unwrap(), theirs.as_object().unwrap());
-    assert_eq!(
-        ours.keys().collect::<Vec<_>>(),
-        theirs.keys().collect::<Vec<_>>()
+/// Compares with the file of that name. A figure is read back from its text on
+/// both sides, so `1` and `1.0` stay apart.
+fn assert_stored(items: &[Item], name: &str) {
+    assert_same(
+        items.iter().map(stored).collect(),
+        &format!("{name}.items.json"),
     );
-    for (field, value) in theirs {
-        match value.as_f64() {
-            Some(number) => assert_eq!(ours[field].as_f64(), Some(number), "{field}"),
-            None => assert_eq!(&ours[field], value, "{field}"),
-        }
+}
+
+fn assert_same(ours: Value, name: &str) {
+    if std::env::var_os("UPDATE_ITEMS").is_some() {
+        let path = format!(
+            "{}/../../fixtures/upstream/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let text = serde_json::to_string_pretty(&ours).unwrap();
+        fs::write(path, text + "\n").unwrap();
     }
+    assert_eq!(ours, upstream(name));
 }
 
 #[test]
-fn the_same_price_answers_make_the_same_items() {
-    let theirs = upstream("price.items.json");
+fn the_price_and_the_finished_day_are_stored() {
     let (items, report) = items(recorded_price());
     assert_eq!(report, Report::default());
     let [snapshot, bar] = items.as_slice() else {
@@ -92,8 +99,8 @@ fn the_same_price_answers_make_the_same_items() {
         (snapshot.table, bar.table),
         (Table::Prices, Table::DailyBars)
     );
-    assert_same(&stored(snapshot), &theirs["price-snapshots"]);
-    assert_same(&stored(bar), &theirs["daily-ohlcv"]);
+    assert_eq!(bar.expires, None);
+    assert_stored(&items, "price");
 }
 
 #[test]
@@ -153,12 +160,11 @@ fn onchain_item(collected: onchain::Collected, closes: &[f64]) -> (Option<Item>,
 }
 
 #[test]
-fn the_same_onchain_answers_make_the_same_item() {
+fn the_network_is_stored() {
     let (collected, closes) = recorded_onchain();
     let (item, report) = onchain_item(collected, &closes);
     assert_eq!(report, Report::default());
-    let theirs = upstream("onchain.items.json");
-    assert_same(&stored(&item.unwrap()), &theirs["onchain-snapshots"]);
+    assert_stored(&[item.unwrap()], "onchain");
 }
 
 #[test]
@@ -209,24 +215,17 @@ fn options_items(collected: options::Collected) -> (Vec<Item>, Report) {
     (items.into_iter().map(|(_, item)| item).collect(), report)
 }
 
-/// The option chain comes from another exchange on purpose, so its figures are
-/// held to the volatility the recorded prices were made with.
+/// The recorded marks were made with a volatility of 62 points.
 #[test]
-fn the_same_options_answers_make_the_same_funding() {
+fn the_funding_and_the_options_are_stored() {
     let (items, report) = options_items(recorded_options());
     assert_eq!(report, Report::default());
-    let theirs = upstream("options.items.json");
-    let [funding, chain] = items.as_slice() else {
+    let [_, chain] = items.as_slice() else {
         panic!("expected two items, got {items:?}");
     };
-    assert_same(&stored(funding), &theirs["options-snapshots/binance"]);
-
-    assert_eq!(chain.body["exchange"], "binance_options");
     let volatility = chain.body["implied_volatility_30d"].as_f64().unwrap();
     assert!((volatility - 62.0).abs() < 0.5, "{volatility}");
-    let skew = chain.body["skew_25d_1m_pct"].as_f64().unwrap();
-    let node = theirs["options-snapshots/deribit"]["skew_25d_1m_pct"].as_f64();
-    assert!((skew - node.unwrap()).abs() < 2.0, "{skew}");
+    assert_stored(&items, "options");
 }
 
 #[test]
@@ -256,7 +255,6 @@ fn without_the_chain_there_is_no_options_snapshot() {
     assert_eq!(report.failed, ["binance_options"]);
 }
 
-/// Gold is left out: it comes from another place on purpose.
 fn recorded_macro() -> (economy::Collected, Vec<(Date, f64)>) {
     let answers = upstream("macro.json");
     let text = |name: &str| answers[name].as_str().unwrap();
@@ -266,7 +264,7 @@ fn recorded_macro() -> (economy::Collected, Vec<(Date, f64)>) {
         inflation: bls::inflation(&answer(&answers, "bls")),
         ten_year: treasury::yields(text("treasury")).and_then(treasury::ten_year),
         dollar: Ok(answer(&answers, "dollar")),
-        gold: Err(SourceError::Unusable("not compared")),
+        gold: Err(SourceError::Unusable("down")),
         balance: federal_reserve::weekly_balance(text("h41")),
         reverse_repo: Ok(new_york_fed::reverse_repo(&answer(&answers, "reverserepo"))),
     };
@@ -281,44 +279,15 @@ fn macro_item(collected: economy::Collected, last: LastKnown) -> (Option<Item>, 
     (item, report)
 }
 
-/// Every reading FRED also has is the same one, but for the name of its source.
 #[test]
-fn the_publishers_give_the_figures_fred_does() {
+fn the_economy_is_stored() {
     let (item, report) = macro_item(recorded_macro().0, LastKnown::default());
     assert_eq!(report.failed, ["gold"]);
-    let ours = stored(&item.unwrap());
-    let theirs = &upstream("macro.items.json")["macro-snapshots"];
-    for reading in [
-        "fed_funds",
-        "m2",
-        "cpi",
-        "ten_yr_yield",
-        "fed_net_liquidity",
-    ] {
-        let unnamed = |item: &Value| {
-            let mut reading = item[reading].clone();
-            let fields = reading.as_object_mut().unwrap();
-            fields.retain(|name, _| name != "source" && name != "series_id");
-            reading
-        };
-        assert_same(&unnamed(&ours), &unnamed(theirs));
-    }
-    assert_eq!(ours["ttl"].as_f64(), theirs["ttl"].as_f64());
-    assert_eq!(ours["snapshot_at"], theirs["snapshot_at"]);
-    assert_eq!(
-        ours["dollar_btc_correlation_30d"],
-        theirs["dxy_btc_correlation_30d"]
-    );
-    assert_eq!(
-        ours["dollar_index"]["change_pct_1d"],
-        theirs["dxy"]["change_pct_1d"]
-    );
-    assert!(ours.get("dxy").is_none());
+    assert_stored(&[item.unwrap()], "macro");
 }
 
-/// The readings of the other collector, as they are the day it is replaced.
 fn last_known() -> LastKnown {
-    let item = &upstream("macro.items.json")["macro-snapshots"];
+    let item = &upstream("macro.items.json")[0];
     LastKnown {
         money: Some(answer(item, "m2")),
         inflation: Some(answer(item, "cpi")),
@@ -340,9 +309,9 @@ fn the_last_readings_stand_in_for_the_ones_that_fail() {
     let (item, report) = macro_item(releases_down(), last_known());
     let failed = ["money_supply", "inflation", "gold", "fed_balance"];
     assert_eq!(report.failed, failed);
-    let (body, theirs) = (item.unwrap().body, upstream("macro.items.json"));
+    let (body, last) = (item.unwrap().body, upstream("macro.items.json"));
     for reading in ["m2", "cpi", "fed_net_liquidity"] {
-        assert_same(&body[reading], &theirs["macro-snapshots"][reading]);
+        assert_eq!(body[reading], last[0][reading]);
     }
 }
 
@@ -368,21 +337,17 @@ fn without_any_money_supply_there_is_no_macro_snapshot() {
 
 /// In the order of the feed: newest first.
 fn recorded_articles() -> Vec<Article> {
-    let theirs = upstream("news.items.json");
-    let mut articles: Vec<Article> = theirs
-        .as_object()
-        .unwrap()
-        .iter()
-        .filter(|(key, _)| key.starts_with("news-items/"))
-        .map(|(_, item)| Article {
-            publisher: "NewsBTC",
-            title: answer(item, "title"),
-            url: answer(item, "source_url"),
-            published_at: answer(item, "published_at"),
-        })
-        .collect();
-    articles.sort_by_key(|article| std::cmp::Reverse(article.published_at));
+    let answers = upstream("news.json");
+    let articles = answers["articles"].as_array().unwrap();
     articles
+        .iter()
+        .map(|article| Article {
+            publisher: "news.example",
+            title: answer(article, "title"),
+            url: answer(article, "url"),
+            published_at: answer(article, "published_at"),
+        })
+        .collect()
 }
 
 /// The items for these headlines, with what the model said of each in the order
@@ -408,59 +373,16 @@ fn news_items(articles: Vec<Article>, stored: &[Value], scored: usize) -> Vec<It
     news::items(drafts, scores, MODEL, now).unwrap()
 }
 
-const MODEL: &str = "eu.anthropic.claude-haiku-4-5-20251001-v1:0";
+const MODEL: &str = "a-model";
 
-/// The ids aside: the other collector makes new ones in every run.
 #[test]
-fn the_same_headlines_make_the_same_items() {
-    let mut theirs = upstream("news.items.json");
+fn the_headlines_are_stored_with_their_scores() {
     let items = news_items(recorded_articles(), &[], 20);
     assert_eq!(items.len(), 20);
     for item in &items {
-        assert_eq!(item.table, Table::News);
-        let mut ours = stored(item);
-        let date = ours["published_at"].as_str().unwrap();
-        let theirs = &mut theirs[format!("news-items/{date}")];
-        assert_eq!(ours["id"], ours["classification"]["news_item_id"]);
-        for item in [&mut ours, &mut *theirs] {
-            item["id"] = Value::Null;
-            item["classification"]["news_item_id"] = Value::Null;
-        }
-        let (ours_said, theirs_said) = (
-            ours["classification"].take(),
-            theirs["classification"].take(),
-        );
-        assert_same(&ours_said, &theirs_said);
-        assert_same(&ours, theirs);
+        assert_eq!(item.body["id"], item.body["classification"]["news_item_id"]);
     }
-}
-
-#[test]
-fn the_model_is_asked_the_same() {
-    let theirs = upstream("news.items.json");
-    let requests = theirs["requests"].as_array().unwrap();
-    assert_eq!(requests.len(), 2);
-    let articles = recorded_articles();
-    let mut asked = 0;
-    for (request, articles) in requests.iter().zip(articles.chunks(10)) {
-        let ids: Vec<String> = articles
-            .iter()
-            .map(|_| {
-                asked += 1;
-                format!("00000000-0000-4000-8000-{asked:012}")
-            })
-            .collect();
-        let headlines = ids.iter().zip(articles);
-        let prompt = classifier::prompt(
-            headlines.map(|(id, article)| (id.as_str(), article.title.as_str())),
-        );
-        assert_eq!(request["messages"][0]["content"][0]["text"], prompt);
-        assert_eq!(request["system"][0]["text"], classifier::SYSTEM);
-        assert_eq!(request["modelId"], MODEL);
-        let limits = &request["inferenceConfig"];
-        assert_eq!(limits["maxTokens"], classifier::MAX_TOKENS);
-        assert_eq!(limits["temperature"], 0.1);
-    }
+    assert_stored(&items, "news");
 }
 
 #[test]
@@ -521,7 +443,7 @@ fn a_headline_not_scored_is_stored_once_and_asked_again() {
     assert!(news::drafts(Vec::new(), &before, later).is_empty());
 }
 
-fn recorded_funds() -> (institutional::Collected, Vec<EtfFund>) {
+fn recorded_funds() -> (institutional::Collected, LastSession) {
     let answers = upstream("institutional.json");
     let text = |name: &str| answers[name].as_str().unwrap();
     let markets = coinalyze::bitcoin_perpetuals(answer(&answers, "markets"));
@@ -539,73 +461,63 @@ fn recorded_funds() -> (institutional::Collected, Vec<EtfFund>) {
         price: binance::price(&answer(&answers, "price")),
         liquidations: coinalyze::total(&histories, NOW.parse().unwrap()),
     };
-    (collected, answer(&answers, "stored"))
+    let last = LastSession {
+        date: "2026-12-21".to_owned(),
+        collected_on: Some("2026-12-22T06:00:12.000Z".to_owned()),
+        flows: answer(&answers, "stored"),
+        liquidations_long_24h_usd: Some(3.0),
+        liquidations_short_24h_usd: Some(4.0),
+    };
+    (collected, last)
 }
 
 fn funds_item(
     collected: institutional::Collected,
-    last: Option<&[EtfFund]>,
+    last: Option<Option<&LastSession>>,
 ) -> (Option<Item>, Report) {
     let mut report = Report::default();
     let item = institutional::item(collected, last, NOW.parse().unwrap(), &mut report).unwrap();
     (item, report)
 }
 
-/// The sources of the funds are others, so the balances differ. The flows are the
-/// same to the tenth of a million that the new one gives.
 #[test]
-fn the_same_session_makes_an_item_with_the_same_flows() {
+fn the_session_is_stored_with_a_row_for_each_fund() {
     let (collected, last) = recorded_funds();
-    let (item, report) = funds_item(collected, Some(&last));
+    let (item, report) = funds_item(collected, Some(Some(&last)));
     assert_eq!(report, Report::default());
     let item = item.unwrap();
     assert_eq!((item.table, item.expires), (Table::Institutional, None));
-
-    let ours = item.body;
-    let mut theirs = upstream("institutional.items.json")["institutional-snapshots"].take();
-    theirs
-        .as_object_mut()
-        .unwrap()
-        .remove("holdings_collected_on");
-    let fields = |item: &Value| {
-        item.as_object()
-            .unwrap()
-            .keys()
-            .cloned()
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(fields(&ours), fields(&theirs));
-    for (field, expected) in theirs.as_object().unwrap() {
-        if !matches!(
-            field.as_str(),
-            "flows"
-                | "flow_source_status"
-                | "total_holdings_btc"
-                | "total_net_flow_btc"
-                | "total_net_flow_usd"
-        ) {
-            assert_eq!(&ours[field], expected, "{field}");
-        }
-    }
-    assert_eq!(ours["flow_source_status"], "cryptoetf");
-
-    let same_flow = |ours: &Value, theirs: &Value, usd: &str, btc: &str| {
-        let apart = |field| (ours[field].as_f64().unwrap() - theirs[field].as_f64().unwrap()).abs();
-        assert!(apart(usd) <= 50_000.0, "{ours} {theirs}");
-        assert!(apart(btc) <= 1.2, "{ours} {theirs}");
-    };
-    same_flow(&ours, &theirs, "total_net_flow_usd", "total_net_flow_btc");
-    let funds = ours["flows"].as_array().unwrap();
+    let funds = item.body["flows"].as_array().unwrap();
     assert_eq!(funds.len(), TICKERS.len());
-    for ours in funds {
-        assert_eq!(fields(ours), fields(&theirs["flows"][0]));
-        let expected = theirs["flows"].as_array().unwrap();
-        let theirs = expected.iter().find(|row| row["fund"] == ours["fund"]);
-        same_flow(ours, theirs.unwrap(), "net_flow_usd", "net_flow_btc");
-    }
-    // The one it lists without coins.
+    // The one the source lists without coins.
     let kept = funds.iter().find(|row| row["fund"] == "MSBT").unwrap();
-    assert_eq!(kept["source"], "bitbo_etf_tracker+carried");
+    assert!(kept["source"].as_str().unwrap().ends_with("+carried"));
+    assert_stored(&[item], "institutional");
+}
+
+/// The second run of a day writes over the first one.
+#[test]
+fn liquidations_already_stored_are_not_erased() {
+    let long = |collected_on: &str, date: &str| {
+        let (collected, last) = recorded_funds();
+        let collected = institutional::Collected {
+            liquidations: Err(SourceError::Unusable("down")),
+            ..collected
+        };
+        let last = LastSession {
+            date: date.to_owned(),
+            collected_on: Some(collected_on.to_owned()),
+            ..last
+        };
+        let body = funds_item(collected, Some(Some(&last))).0.unwrap().body;
+        body.get("liquidations_long_24h_usd")
+            .and_then(Value::as_f64)
+    };
+    let (today, session) = ("2026-12-22T06:00:12.000Z", "2026-12-21");
+    assert_eq!(long(today, session), Some(3.0));
+    // Those of another day are not today's.
+    assert_eq!(long("2026-12-21T23:00:12.000Z", session), None);
+    assert_eq!(long(today, "2026-12-18"), None);
 }
 
 fn unanswered() -> institutional::Collected {
@@ -626,7 +538,7 @@ fn without_flows_the_balances_are_stored_and_say_so() {
             liquidations: Err(SourceError::Unusable("down")),
             ..recorded_funds().0
         },
-        Some(&recorded_funds().1),
+        Some(Some(&recorded_funds().1)),
     );
     assert_eq!(report.failed, ["etf_flows", "coinalyze"]);
     let body = item.unwrap().body;
@@ -644,7 +556,7 @@ fn without_the_closing_price_the_flows_use_the_one_of_the_balances() {
         ..recorded_funds().0
     };
     let last = recorded_funds().1;
-    let (item, report) = funds_item(without_close(), Some(&last));
+    let (item, report) = funds_item(without_close(), Some(Some(&last)));
     assert_eq!(report.failed, ["etf_close"]);
     let body = item.unwrap().body;
     assert_eq!(body["flow_source_status"], "cryptoetf");
@@ -655,7 +567,7 @@ fn without_the_closing_price_the_flows_use_the_one_of_the_balances() {
     // Of another day, it is not that price.
     let mut collected = without_close();
     collected.balances.as_mut().unwrap().funds[0].date = "2026-12-22".parse().unwrap();
-    let body = funds_item(collected, Some(&last)).0.unwrap().body;
+    let body = funds_item(collected, Some(Some(&last))).0.unwrap().body;
     assert_eq!(body["flow_source_status"], "unavailable");
 }
 
@@ -663,13 +575,16 @@ fn without_the_closing_price_the_flows_use_the_one_of_the_balances() {
 fn a_fund_that_stops_reporting_is_noticed() {
     let (mut collected, last) = recorded_funds();
     collected.session.as_mut().unwrap().later_days = 2;
-    assert_eq!(funds_item(collected, Some(&last)).1.failed, ["etf_session"]);
+    assert_eq!(
+        funds_item(collected, Some(Some(&last))).1.failed,
+        ["etf_session"]
+    );
 }
 
 #[test]
 fn a_total_without_some_funds_is_reported() {
     let (collected, _) = recorded_funds();
-    let (item, report) = funds_item(collected, Some(&[]));
+    let (item, report) = funds_item(collected, Some(None));
     assert_eq!(item.unwrap().body["flows"].as_array().unwrap().len(), 11);
     assert_eq!(report.failed, ["etf_total"]);
 }
@@ -689,84 +604,52 @@ fn a_total_without_some_funds_does_not_replace_what_could_not_be_read() {
 
 #[test]
 fn without_any_balance_there_is_no_item() {
-    let (item, report) = funds_item(unanswered(), Some(&[]));
+    let (item, report) = funds_item(unanswered(), Some(None));
     assert!(item.is_none());
     assert_eq!(report.failed.len(), 4);
     let flows_only = institutional::Collected {
         session: recorded_funds().0.session,
         ..unanswered()
     };
-    assert!(funds_item(flows_only, Some(&[])).0.is_none());
+    assert!(funds_item(flows_only, Some(None)).0.is_none());
 }
 
 /// The figures come from the tables, so these are the fixtures of the API.
 #[tokio::test]
-async fn the_same_items_ask_the_same_and_store_the_same_forecast() {
+async fn the_figures_are_asked_about_and_the_answer_is_stored() {
     for name in ["full", "gaps"] {
-        let theirs = upstream(&format!("../{name}.prediction.json"));
         let path = format!("{}/../../fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
         let store = Store::Fixture(Fixture::open(path.as_ref()).unwrap());
         let now = NOW.parse().unwrap();
         let context = Context::new(&store.inputs().await, now).unwrap();
-
-        let question = prediction::question(&context);
-        let request = &theirs["request"];
-        assert_eq!(
-            request["messages"][0]["content"][0]["text"],
-            question.prompt
-        );
-        assert_eq!(request["system"][0]["text"], question.system);
-        assert_eq!(request["modelId"], prediction::MODEL_ID);
-        let limits = &request["inferenceConfig"];
-        assert_eq!(limits["maxTokens"], question.max_tokens);
-        assert_eq!(
-            limits["temperature"].as_f64().unwrap() as f32,
-            question.temperature
-        );
-
-        let mut stored = theirs["stored"].clone();
         let answer = Answer {
-            text: stored["raw_response"].as_str().unwrap().to_owned(),
+            text: model_answer(),
             input_tokens: Some(705),
             output_tokens: Some(809),
         };
         let item =
             prediction::item(prediction::MODEL_ID, &context, &answer, Duration::ZERO, now).unwrap();
         assert_eq!((item.table, item.expires), (Table::Predictions, None));
-        // Theirs is random.
-        stored["id"] = item.body["id"].clone();
-        assert_same_at_any_depth(&item.body, &stored, name);
+        let prompt = prediction::question(&context).prompt;
+        let asked: Vec<&str> = prompt.lines().collect();
+        assert_same(
+            serde_json::json!({"asked": asked, "stored": item.body}),
+            &format!("{name}.prediction.json"),
+        );
     }
 }
 
-fn assert_same_at_any_depth(ours: &Value, theirs: &Value, place: &str) {
-    if let (Some(ours), Some(theirs)) = (ours.as_f64(), theirs.as_f64()) {
-        assert_eq!(ours, theirs, "{place}");
-        return;
-    }
-    match (ours, theirs) {
-        (Value::Object(ours), Value::Object(theirs)) => {
-            let names = |fields: &serde_json::Map<String, Value>| {
-                fields.keys().cloned().collect::<Vec<_>>()
-            };
-            assert_eq!(names(ours), names(theirs), "{place}");
-            for (name, value) in ours {
-                assert_same_at_any_depth(value, &theirs[name], name);
-            }
-        }
-        (Value::Array(ours), Value::Array(theirs)) => {
-            assert_eq!(ours.len(), theirs.len(), "{place}");
-            for (ours, theirs) in ours.iter().zip(theirs) {
-                assert_same_at_any_depth(ours, theirs, place);
-            }
-        }
-        _ => assert_eq!(ours, theirs, "{place}"),
-    }
+fn model_answer() -> String {
+    let answers = upstream("prediction.json");
+    format!("```json\n{}\n```", answers["answer"])
 }
 
 #[test]
 fn an_answer_that_is_not_a_forecast_is_refused() {
-    let context = Context::default();
+    let context = Context {
+        price_usd: 75_000.0,
+        ..Context::default()
+    };
     let item = |text: &str| {
         let answer = Answer {
             text: text.to_owned(),
@@ -781,10 +664,9 @@ fn an_answer_that_is_not_a_forecast_is_refused() {
             NOW.parse().unwrap(),
         )
     };
-    let theirs = upstream("../full.prediction.json");
-    let good = theirs["stored"]["raw_response"].as_str().unwrap();
-    assert!(item(good).is_ok());
-    assert!(item(&good.replace("45000.5", "60000")).is_err());
+    let good = model_answer();
+    assert!(item(&good).is_ok());
+    assert!(item(&good.replace("71000.5", "80000")).is_err());
     assert!(item(&good.replace("rationale", "reason")).is_err());
     assert!(item("I cannot predict the price.").is_err());
 }

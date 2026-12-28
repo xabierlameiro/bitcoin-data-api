@@ -1,6 +1,6 @@
 //! The option chain, as marked by the exchange. No key.
 
-use domain::collected::{OptionsSnapshot, stamp};
+use domain::collected::{OPTIONS, OptionsSnapshot, stamp};
 use domain::options::{Contract, Side, skew_30_days, volatility_30_days};
 use jiff::Timestamp;
 use jiff::civil::Date;
@@ -61,7 +61,7 @@ pub fn snapshot(marks: &[Mark], now: Timestamp) -> Result<OptionsSnapshot, Sourc
         return Err(SourceError::Unusable("no bitcoin options"));
     }
     Ok(OptionsSnapshot {
-        exchange: "binance_options",
+        exchange: OPTIONS,
         timestamp: stamp(now),
         implied_volatility_30d: volatility_30_days(&chain, now),
         skew_25d_1m_pct: skew_30_days(&chain, now),

@@ -7,6 +7,7 @@ pub mod confluence;
 pub mod dollar;
 pub mod etf;
 pub mod figures;
+pub mod freshness;
 pub mod headlines;
 pub mod history;
 pub mod indicators;

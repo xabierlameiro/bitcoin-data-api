@@ -170,7 +170,15 @@
           "format": "double"
         },
         "direction": {
-          "$ref": "#/$defs/Verdict"
+          "description": "Null when the signals with data hold less than half of the weight.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "informed": {
           "description": "Signals that had data.",
@@ -297,11 +305,12 @@
           "$ref": "#/$defs/Verdict"
         },
         "baseline_pct": {
-          "description": "Always saying `baseline_call` over the same days.",
+          "description": "Always saying `baseline_call` over the same days: the way the price went\nmost often, which is known only afterwards. It is a high bar on purpose.",
           "type": "number",
           "format": "double"
         },
         "beats_baseline": {
+          "description": "Never true with fewer than 30 calls.",
           "type": "boolean"
         },
         "calls": {
@@ -701,6 +710,12 @@
             }
           ]
         },
+        "independent": {
+          "description": "How many of those settled do not overlap. A forecast of 90 days made every\nday is mostly the one of the day before.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
         "predictions": {
           "type": "integer",
           "format": "uint",
@@ -727,6 +742,7 @@
         "days",
         "predictions",
         "settled",
+        "independent",
         "direction",
         "range"
       ]
@@ -821,6 +837,11 @@
           "const": "implausible_source"
         },
         {
+          "description": "The last one stored is too old to pass for the current one.",
+          "type": "string",
+          "const": "stale"
+        },
+        {
           "description": "The calculation needs a longer series than there is.",
           "type": "string",
           "const": "insufficient_history"
@@ -896,10 +917,10 @@
         "hash_rate": {
           "$ref": "#/$defs/Reading"
         },
-        "hash_rate_ema_30d": {
+        "hash_rate_sma_30d": {
           "$ref": "#/$defs/Reading"
         },
-        "hash_rate_ema_60d": {
+        "hash_rate_sma_60d": {
           "$ref": "#/$defs/Reading"
         },
         "mean_price_365d": {
@@ -956,8 +977,8 @@
         "mean_price_90d",
         "mean_price_365d",
         "hash_rate",
-        "hash_rate_ema_30d",
-        "hash_rate_ema_60d",
+        "hash_rate_sma_30d",
+        "hash_rate_sma_60d",
         "difficulty",
         "next_difficulty_change",
         "puell_multiple",
@@ -1401,7 +1422,13 @@
           "$ref": "#/$defs/SourceId"
         },
         "license": {
-          "description": "Null until the source's terms have been read and recorded.",
+          "description": "Null when the source has terms of its own and no licence with a name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license_url": {
           "type": [
             "string",
             "null"
@@ -1409,6 +1436,13 @@
         },
         "name": {
           "type": "string"
+        },
+        "notice": {
+          "description": "What the source asks to be shown with its figures, in its words.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "url": {
           "type": "string"
@@ -1418,7 +1452,9 @@
         "id",
         "name",
         "url",
-        "license"
+        "license",
+        "license_url",
+        "notice"
       ]
     },
     "SourceId": {
@@ -1428,8 +1464,6 @@
           "enum": [
             "coingecko",
             "binance",
-            "deribit",
-            "tftc",
             "cryptoetf",
             "coinmetrics",
             "mempool_space",
@@ -1440,12 +1474,7 @@
             "ecb",
             "national_bank_of_ukraine",
             "coinalyze",
-            "alternative_me",
-            "blackrock",
-            "bitwise",
-            "fidelity",
-            "bitbo",
-            "alpha_vantage"
+            "alternative_me"
           ]
         },
         {
@@ -1454,14 +1483,9 @@
           "const": "gdelt"
         },
         {
-          "description": "The stored label names a source this list does not know.",
-          "type": "string",
-          "const": "unlisted"
-        },
-        {
           "description": "Worked out here from other readings.",
           "type": "string",
-          "const": "btc_intel"
+          "const": "derived"
         }
       ]
     },

@@ -2,7 +2,6 @@
 //! required one makes the item unreadable, never zero.
 
 use crate::etf::current_ticker;
-use crate::source::SourceId;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize)]
@@ -32,8 +31,6 @@ pub struct Macro {
     pub m2: MoneySupply,
     pub cpi: Option<Inflation>,
     pub dollar_index: Option<DollarIndex>,
-    /// Only the Node collector writes it. Goes away with it.
-    pub dxy: Option<Dxy>,
     pub gold: Option<Gold>,
     pub ten_yr_yield: Option<TenYearYield>,
     pub fed_net_liquidity: Option<FedLiquidity>,
@@ -69,11 +66,6 @@ pub struct DollarIndex {
     /// Oldest first, all of it with the weights of this item.
     #[serde(default)]
     pub history: Vec<DollarDay>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct Dxy {
-    pub value: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -131,8 +123,8 @@ pub struct Onchain {
     pub difficulty: Option<f64>,
     pub difficulty_retarget_pct: Option<f64>,
     pub block_height: Option<u64>,
-    pub hash_ribbon_ema_30: Option<f64>,
-    pub hash_ribbon_ema_60: Option<f64>,
+    pub hash_ribbon_sma_30: Option<f64>,
+    pub hash_ribbon_sma_60: Option<f64>,
     pub puell_multiple: Option<f64>,
     pub mvrv: Option<f64>,
     pub mvrv_z_score: Option<f64>,
@@ -152,19 +144,11 @@ pub struct Onchain {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FlowSource {
-    TftcDataset,
     Cryptoetf,
-    /// Every flow in the row is a placeholder zero.
+    /// Every flow in the row is a placeholder zero. A source this version does not
+    /// know is not taken for a good one either.
+    #[serde(other)]
     Unavailable,
-}
-
-impl FlowSource {
-    pub fn source(self) -> SourceId {
-        match self {
-            Self::TftcDataset => SourceId::Tftc,
-            Self::Cryptoetf | Self::Unavailable => SourceId::Cryptoetf,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -182,17 +166,9 @@ pub struct EtfSession {
 }
 
 impl EtfSession {
-    pub fn flow_source(&self) -> SourceId {
-        self.flow_source_status
-            .map_or(SourceId::Cryptoetf, FlowSource::source)
-    }
-
     /// Rows from before the status existed are read as having no flow.
     pub fn has_flow(&self) -> bool {
-        !matches!(
-            self.flow_source_status,
-            None | Some(FlowSource::Unavailable)
-        )
+        self.flow_source_status == Some(FlowSource::Cryptoetf)
     }
 }
 
@@ -206,6 +182,16 @@ pub struct EtfFund {
     pub total_holdings_btc: f64,
     pub total_aum_usd: f64,
     pub source: String,
+}
+
+/// What a run needs of the session stored before it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct LastSession {
+    pub date: String,
+    pub collected_on: Option<String>,
+    pub flows: Vec<EtfFund>,
+    pub liquidations_long_24h_usd: Option<f64>,
+    pub liquidations_short_24h_usd: Option<f64>,
 }
 
 impl EtfFund {
@@ -224,22 +210,9 @@ pub struct Funding {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Options {
-    pub exchange: String,
     pub timestamp: String,
-    /// Deribit's index in the items stored before.
-    #[serde(alias = "dvol_30d")]
     pub implied_volatility_30d: Option<f64>,
     pub skew_25d_1m_pct: Option<f64>,
-}
-
-impl Options {
-    pub fn source(&self) -> SourceId {
-        if self.exchange == "deribit" {
-            SourceId::Deribit
-        } else {
-            SourceId::Binance
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -292,7 +265,7 @@ pub struct PriceTarget {
 }
 
 /// Not stored: read from alternative.me by the API.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct FearAndGreed {
     pub value: f64,
     pub observed_on: String,

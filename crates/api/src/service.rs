@@ -3,8 +3,9 @@
 
 use axum::body::Bytes;
 use domain::snapshot::{self, Background, Inputs, Loaded, Snapshot};
+use domain::stored::FearAndGreed;
 use jiff::{SignedDuration, Timestamp};
-use store::Store;
+use store::{Dynamo, Fixture, Store};
 use tokio::sync::Mutex;
 
 use crate::fear_and_greed;
@@ -12,8 +13,8 @@ use crate::fear_and_greed;
 const DOCUMENT_AGE: SignedDuration = SignedDuration::from_secs(30);
 /// Three months of hourly items are some megabytes, and change once an hour.
 const BACKGROUND_AGE: SignedDuration = SignedDuration::from_hours(1);
-/// Incomplete background data is asked for again sooner.
-const PARTIAL_BACKGROUND_AGE: SignedDuration = SignedDuration::from_mins(2);
+/// What could not be read is asked for again sooner.
+const RETRY_AGE: SignedDuration = SignedDuration::from_mins(2);
 
 /// Wall-clock time on purpose: a monotonic clock may stop while Lambda keeps the
 /// process frozen between requests.
@@ -22,34 +23,49 @@ struct Kept<T> {
     value: T,
 }
 
+enum Clock {
+    Running,
+    /// For fixtures, which belong to a given day.
+    Stopped(Timestamp),
+}
+
 pub struct Service {
     store: Store,
-    /// Absent when serving a fixture, which must not depend on the network.
+    /// Absent when serving a fixture.
     http: Option<reqwest::Client>,
-    clock: fn() -> Timestamp,
+    clock: Clock,
     document: Mutex<Option<Kept<Bytes>>>,
     background: Mutex<Option<Kept<Background>>>,
+    fear_and_greed: Mutex<Option<Kept<Loaded<FearAndGreed>>>>,
 }
 
 impl Service {
-    pub fn new(store: Store, http: Option<reqwest::Client>) -> Self {
-        Self::at(store, http, Timestamp::now)
+    pub fn new(store: Dynamo, http: reqwest::Client) -> Self {
+        Self::with(Store::Dynamo(store), Some(http), Clock::Running)
     }
 
-    /// With a clock of its own, for fixtures that belong to a given day.
-    pub fn at(store: Store, http: Option<reqwest::Client>, clock: fn() -> Timestamp) -> Self {
+    /// As if it were always that moment, and without the network.
+    pub fn at(fixture: Fixture, moment: Timestamp) -> Self {
+        Self::with(Store::Fixture(fixture), None, Clock::Stopped(moment))
+    }
+
+    fn with(store: Store, http: Option<reqwest::Client>, clock: Clock) -> Self {
         Self {
             store,
             http,
             clock,
             document: Mutex::new(None),
             background: Mutex::new(None),
+            fear_and_greed: Mutex::new(None),
         }
     }
 
     /// `None` when nothing at all could be read.
     pub async fn snapshot(&self) -> Option<Bytes> {
-        let now = (self.clock)();
+        let now = match self.clock {
+            Clock::Running => Timestamp::now(),
+            Clock::Stopped(moment) => moment,
+        };
         // Held while building: requests that arrive meanwhile wait for this one.
         let mut document = self.document.lock().await;
         if let Some(kept) = document.as_ref().filter(|kept| kept.until > now) {
@@ -70,58 +86,67 @@ impl Service {
     }
 
     async fn build(&self, now: Timestamp) -> Option<Snapshot> {
-        let mut background = self.background.lock().await;
-        let is_fresh = background.as_ref().is_some_and(|kept| kept.until > now);
-        let inputs = if is_fresh {
-            self.store.inputs().await
-        } else {
-            let (inputs, loaded) = tokio::join!(self.store.inputs(), self.load_background(now));
-            let age = if is_complete(&loaded) {
-                BACKGROUND_AGE
-            } else {
-                PARTIAL_BACKGROUND_AGE
-            };
-            *background = Some(Kept {
-                until: now + age,
-                value: loaded,
-            });
-            inputs
-        };
+        let (inputs, background, index) = tokio::join!(
+            self.store.inputs(),
+            self.background(now),
+            self.fear_and_greed(now),
+        );
         if has_nothing(&inputs) {
             return None;
         }
-        let background = background.as_ref()?;
-        Some(snapshot::build(&inputs, &background.value, now))
-    }
-
-    async fn load_background(&self, now: Timestamp) -> Background {
-        let fear_and_greed = async {
-            match &self.http {
-                Some(client) => fear_and_greed::fetch(client).await,
-                None => Loaded::Failed,
-            }
-        };
-        let (background, fear_and_greed) = tokio::join!(self.store.background(now), fear_and_greed);
-        Background {
-            fear_and_greed,
+        let background = Background {
+            fear_and_greed: index,
             ..background
-        }
+        };
+        Some(snapshot::build(&inputs, &background, now))
     }
-}
 
-fn is_complete(background: &Background) -> bool {
-    let Background {
-        economy,
-        onchain,
-        funding,
-        predictions,
-        fear_and_greed,
-    } = background;
-    !(economy.has_failed()
-        || onchain.has_failed()
-        || funding.has_failed()
-        || predictions.has_failed()
-        || fear_and_greed.has_failed())
+    async fn background(&self, now: Timestamp) -> Background {
+        let mut kept = self.background.lock().await;
+        if let Some(kept) = kept.as_ref().filter(|kept| kept.until > now) {
+            return kept.value.clone();
+        }
+        let read = self.store.background(now).await;
+        let age = if read.is_complete() {
+            BACKGROUND_AGE
+        } else {
+            RETRY_AGE
+        };
+        let last = kept.take().map(|kept| kept.value).unwrap_or_default();
+        let value = read.or_last(last);
+        *kept = Some(Kept {
+            until: now + age,
+            value: value.clone(),
+        });
+        value
+    }
+
+    /// Apart from the histories: when its site fails they are not read again.
+    async fn fear_and_greed(&self, now: Timestamp) -> Loaded<FearAndGreed> {
+        let mut kept = self.fear_and_greed.lock().await;
+        if let Some(kept) = kept.as_ref().filter(|kept| kept.until > now) {
+            return kept.value.clone();
+        }
+        let read = match (&self.store, &self.http) {
+            (Store::Fixture(fixture), _) => fixture
+                .fear_and_greed()
+                .map_or(Loaded::Failed, Loaded::Found),
+            (Store::Dynamo(_), Some(client)) => fear_and_greed::fetch(client).await,
+            (Store::Dynamo(_), None) => Loaded::Failed,
+        };
+        let age = if read.has_failed() {
+            RETRY_AGE
+        } else {
+            BACKGROUND_AGE
+        };
+        let last = kept.take().map_or(Loaded::Failed, |kept| kept.value);
+        let value = read.or_last(last);
+        *kept = Some(Kept {
+            until: now + age,
+            value: value.clone(),
+        });
+        value
+    }
 }
 
 fn has_nothing(inputs: &Inputs) -> bool {

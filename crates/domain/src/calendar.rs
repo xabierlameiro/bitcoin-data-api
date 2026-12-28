@@ -45,6 +45,19 @@ pub fn next_fomc(today: Date) -> Option<&'static str> {
         .find(|date| parse_day(date).is_some_and(|date| date >= today))
 }
 
+/// The newest days with none missing between them. They come oldest first.
+pub fn unbroken<T>(days: &[T], date: impl Fn(&T) -> Option<Date>) -> &[T] {
+    let follows = |pair: &[T]| {
+        let next = date(&pair[0]).and_then(|day| day.tomorrow().ok());
+        next.is_some() && next == date(&pair[1])
+    };
+    let start = days
+        .windows(2)
+        .rposition(|pair| !follows(pair))
+        .map_or(0, |gap| gap + 1);
+    &days[start..]
+}
+
 /// Weekdays that have ended since `session`. Market holidays are not known here
 /// and count as sessions.
 pub fn sessions_behind(session: Date, today: Date) -> usize {
@@ -76,6 +89,19 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_day_cuts_the_series() {
+        let read = |days: &[&'static str]| unbroken(days, |day| parse_day(day)).to_vec();
+        let whole = ["2026-12-30", "2026-12-31", "2027-01-01"];
+        assert_eq!(read(&whole), whole);
+        assert_eq!(
+            read(&["2026-12-28", "2026-12-30", "2026-12-31"]),
+            whole[..2]
+        );
+        assert_eq!(read(&["2026-12-30", "?", "2027-01-01"]), whole[2..]);
+        assert!(read(&[]).is_empty());
+    }
+
+    #[test]
     fn a_weekend_is_not_a_missed_session() {
         assert_eq!(sessions_behind(day("2026-12-18"), day("2026-12-21")), 0);
         assert_eq!(sessions_behind(day("2026-12-18"), day("2026-12-22")), 1);
@@ -91,8 +117,10 @@ mod tests {
         assert_eq!(next_halving(Some(NEXT_HALVING_BLOCK + 1), now), now);
     }
 
-    /// Fails while there is still time to add the next year's meetings.
+    /// Depends on the day it runs, so it does not stop a change of something else.
+    /// `.github/workflows/calendar.yml` runs it every month.
     #[test]
+    #[ignore = "depends on today"]
     fn the_fed_calendar_has_runway() {
         let in_three_months = utc_day(Timestamp::now()) + 90.days();
         assert!(

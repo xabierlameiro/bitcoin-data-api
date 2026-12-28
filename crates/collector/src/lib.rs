@@ -13,10 +13,12 @@ pub mod price;
 
 use std::fmt::Display;
 
+use futures_util::future::try_join_all;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use store::{Dynamo, Table, WriteError};
 
+const WRITES_AT_ONCE: usize = 25;
 /// How long a snapshot is kept.
 const SNAPSHOT_DAYS: i64 = 90;
 
@@ -99,6 +101,27 @@ impl Report {
                 self.failed.push(name);
             })
             .ok()
+    }
+
+    /// In order, and each source once in the report. One that fails ends those of
+    /// its source: a hole in the middle would not be filled by the next run.
+    pub async fn write_all(&mut self, store: &Dynamo, items: &[(&'static str, Item)]) {
+        for of_a_source in items.chunk_by(|one, other| one.0 == other.0) {
+            let name = of_a_source.first().map_or("", |(name, _)| name);
+            let mut result = Ok(());
+            for together in of_a_source.chunks(WRITES_AT_ONCE) {
+                let writes = together
+                    .iter()
+                    .map(|(_, item)| store.put(item.table, &item.body, item.expires));
+                result = try_join_all(writes).await.map(drop);
+                if result.is_err() {
+                    break;
+                }
+            }
+            if self.kept(name, result).is_some() {
+                self.written.push(name);
+            }
+        }
     }
 
     pub async fn write(&mut self, store: &Dynamo, name: &'static str, item: &Item) {

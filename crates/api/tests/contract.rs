@@ -3,7 +3,7 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::{TOKEN, get, router, snapshot};
+use common::{TOKEN, get, router, snapshot, snapshot_at};
 use serde_json::{Value, json};
 use store::Fixture;
 
@@ -68,7 +68,7 @@ async fn a_failed_domain_does_not_take_the_others_down() {
         document["onchain"]["mvrv"],
         json!({"status": "unavailable", "reason": "read_failed", "source": "coinmetrics"})
     );
-    assert_eq!(document["trend"]["reason"], "read_failed");
+    assert_eq!(document["trend"]["status"], "available");
     assert_eq!(document["price"]["spot"]["status"], "measured");
 }
 
@@ -112,6 +112,55 @@ async fn gaps_say_why() {
     // The day before: a figure that cannot be true is an empty point.
     let flows = document["history"]["exchange_netflow"].as_array().unwrap();
     assert!(flows.iter().any(|point| point[1].is_null()));
+}
+
+/// The collectors stop and the tables stay as they were.
+#[tokio::test]
+async fn figures_that_nobody_renews_stop_being_current() {
+    let reason = |document: &Value, pointer: &str| {
+        document.pointer(pointer).unwrap()["reason"]
+            .as_str()
+            .map(str::to_owned)
+    };
+    let stale = Some("stale".to_owned());
+
+    let hours_later = snapshot_at("full.json", "2026-12-22T22:00:00Z").await;
+    for gone in [
+        "/price/spot",
+        "/onchain/hash_rate",
+        "/derivatives/funding_rate",
+    ] {
+        assert_eq!(reason(&hours_later, gone), stale, "{gone}");
+    }
+    for kept in ["/onchain/mvrv", "/macro/m2", "/technical/sma_111d"] {
+        assert_eq!(reason(&hours_later, kept), None, "{kept}");
+    }
+
+    let months_later = snapshot_at("full.json", "2027-06-01T00:00:00Z").await;
+    assert_eq!(months_later["confluence"]["informed"], 0);
+    assert!(months_later["confluence"]["direction"].is_null());
+    assert_eq!(months_later["trend"]["reason"], "stale");
+    assert_eq!(months_later["prediction"]["latest"]["reason"], "stale");
+    assert_eq!(months_later["news"]["headlines"], json!([]));
+    let current = months_later.to_string().matches("\"measured\"").count();
+    assert_eq!(current, 0);
+}
+
+#[tokio::test]
+async fn only_the_sources_in_use_are_credited() {
+    let credited = |document: &Value| -> Vec<String> {
+        let sources = document["sources"].as_array().unwrap().iter();
+        sources
+            .map(|source| source["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let all = credited(&snapshot("full.json").await);
+    // The dollar index is worked out from it, and names no source.
+    assert!(all.contains(&"ecb".to_owned()));
+    // A week later there is no headline to show.
+    let without_headlines = credited(&snapshot_at("full.json", "2026-12-29T00:00:00Z").await);
+    let left: Vec<_> = all.iter().filter(|id| *id != "gdelt").collect();
+    assert_eq!(without_headlines.iter().collect::<Vec<_>>(), left);
 }
 
 #[tokio::test]

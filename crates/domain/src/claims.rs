@@ -2,7 +2,8 @@
 //! "negative ETF flows" as the reason for a fall on a day they were positive.
 //!
 //! Only the direction is checked, never the amount. A wrong amount is untidy; a
-//! wrong direction turns the call around.
+//! wrong direction turns the call around. A sentence that can be read two ways
+//! stays.
 
 use crate::prediction::{Context, Forecast};
 
@@ -42,6 +43,11 @@ const LONGER: [&str; 15] = [
     "annualis",
     "annualiz",
     "yearly",
+];
+/// With one of these, a word may mean its opposite.
+const NEGATIONS: [&str; 17] = [
+    "no", "not", "without", "never", "neither", "nor", "lack", "lacking", "absence", "zero",
+    "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "ended",
 ];
 const DAILY: [&str; 5] = ["24h", "24-hour", "daily", "session", "1d"];
 
@@ -104,8 +110,14 @@ fn metrics(context: &Context) -> Vec<Metric> {
 }
 
 /// The way the sentence says, in words or else with the first signed figure. None
-/// if it says both.
+/// if it says both, or denies something.
 fn said(sentence: &str) -> Option<Way> {
+    let is_denied = sentence
+        .split(|next: char| !(next.is_alphanumeric() || matches!(next, '\'' | '’')))
+        .any(|word| NEGATIONS.contains(&word.replace('’', "'").as_str()));
+    if is_denied {
+        return None;
+    }
     let has = |words: &[&str]| words.iter().any(|word| sentence.contains(word));
     match (has(&POSITIVE), has(&NEGATIVE)) {
         (true, true) => None,
@@ -115,10 +127,19 @@ fn said(sentence: &str) -> Option<Way> {
     }
 }
 
-/// `-3054`, `+ $1,307.5`.
+/// `-3054`, `+ $1,307.5`. Not the dash of a date, a range or a word.
 fn signed_figure(sentence: &str) -> Option<Way> {
     sentence.char_indices().find_map(|(index, sign)| {
         if !matches!(sign, '+' | '-' | '−') {
+            return None;
+        }
+        let before = &sentence[..index];
+        let follows_text = before.ends_with(|last: char| last.is_alphanumeric() || last == '%');
+        // `0.005% - 0.010%`
+        let is_range = before
+            .trim_end()
+            .ends_with(|last: char| last.is_ascii_digit() || matches!(last, '%' | 'k'));
+        if follows_text || is_range {
             return None;
         }
         let rest = &sentence[index + sign.len_utf8()..];
@@ -227,6 +248,11 @@ mod tests {
             "ETF inflows against exchange outflows",
             "Exchange netflow of −879 BTC",
             "Exchange flow in the 45-50k range",
+            "ETF flow for the session of 2026-12-18 was 1,307 BTC",
+            "No ETF outflows in the latest session",
+            "Funding rate holds in a 0.005% - 0.010% band",
+            "Exchange netflow shows no sign of accumulation",
+            "ETF flow hasn’t turned negative in the latest session",
             "",
         ] {
             assert!(holds(sentence), "{sentence}");

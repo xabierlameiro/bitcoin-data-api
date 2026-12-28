@@ -1,4 +1,4 @@
-use domain::collected::{BITCOIN, DailyBar, FundingRate, stamp};
+use domain::collected::{BITCOIN, DailyBar, FUNDING, FundingRate, stamp};
 use jiff::Timestamp;
 use reqwest::{Client, RequestBuilder};
 use serde::Deserialize;
@@ -74,11 +74,18 @@ pub fn volume_delta(candles: &[Candle]) -> Result<f64, SourceError> {
     Ok(delta)
 }
 
-/// Of two daily candles, oldest first, the first is the last finished day.
-pub fn daily_bar(candles: &[Candle]) -> Result<DailyBar, SourceError> {
-    let [finished, _in_progress] = candles else {
-        return Err(SourceError::Unusable("expected two daily candles"));
-    };
+/// The finished days of a list of daily candles, oldest first. The last one is
+/// the day in progress.
+pub fn daily_bars(candles: &[Candle]) -> Result<Vec<DailyBar>, SourceError> {
+    match candles.split_last() {
+        Some((_in_progress, finished)) if !finished.is_empty() => {
+            finished.iter().map(daily_bar).collect()
+        }
+        _ => Err(SourceError::Unusable("no finished day")),
+    }
+}
+
+fn daily_bar(finished: &Candle) -> Result<DailyBar, SourceError> {
     let opened = time(finished.0)?;
     let timestamp = stamp(opened);
     let bar = DailyBar {
@@ -106,9 +113,13 @@ pub async fn fetch_volume_delta(client: &Client) -> Result<f64, SourceError> {
     volume_delta(&candles)
 }
 
-pub async fn fetch_daily_bar(client: &Client) -> Result<DailyBar, SourceError> {
-    let candles: Vec<Candle> = answer(request(client, SPOT_URL, "1d", 2)).await?;
-    daily_bar(&candles)
+/// The most finished days that one request gives.
+pub const MOST_DAYS: usize = 999;
+
+pub async fn fetch_daily_bars(client: &Client, days: usize) -> Result<Vec<DailyBar>, SourceError> {
+    let limit = days.clamp(1, MOST_DAYS) + 1;
+    let candles: Vec<Candle> = answer(request(client, SPOT_URL, "1d", limit)).await?;
+    daily_bars(&candles)
 }
 
 /// The price at a moment, from the minute that starts then.
@@ -139,7 +150,7 @@ pub struct PremiumIndex {
 pub fn funding(index: &PremiumIndex) -> Result<FundingRate, SourceError> {
     let rate = figure(&index.last_funding_rate)?;
     Ok(FundingRate {
-        exchange: "binance",
+        exchange: FUNDING,
         symbol: index.symbol.clone(),
         funding_rate: rate,
         funding_rate_pct: rate * 100.0,
@@ -206,20 +217,21 @@ mod tests {
 
     #[test]
     fn the_bar_is_dated_by_its_open() {
-        let bar = daily_bar(&candles(2, "50000", "60")).unwrap();
-        assert_eq!(bar.date, "2026-12-21");
-        assert_eq!(bar.timestamp, "2026-12-21T00:00:00.000Z");
+        let bars = daily_bars(&candles(3, "50000", "60")).unwrap();
+        assert_eq!(bars.len(), 2);
+        assert_eq!(bars[0].date, "2026-12-21");
+        assert_eq!(bars[0].timestamp, "2026-12-21T00:00:00.000Z");
     }
 
     #[test]
     fn a_day_in_progress_is_never_taken_for_a_finished_one() {
-        assert!(daily_bar(&candles(1, "50000", "60")).is_err());
-        assert!(daily_bar(&[]).is_err());
+        assert!(daily_bars(&candles(1, "50000", "60")).is_err());
+        assert!(daily_bars(&[]).is_err());
     }
 
     #[test]
     fn a_bar_without_a_price_is_refused() {
-        assert!(daily_bar(&candles(2, "0", "60")).is_err());
+        assert!(daily_bars(&candles(2, "0", "60")).is_err());
     }
 
     #[test]

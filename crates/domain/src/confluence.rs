@@ -47,7 +47,8 @@ pub struct Signal {
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Confluence {
-    pub direction: Verdict,
+    /// Null when the signals with data hold less than half of the weight.
+    pub direction: Option<Verdict>,
     /// Weighted score without its sign, out of 100.
     pub conviction_pct: f64,
     /// At least four signals on the side of the verdict.
@@ -61,6 +62,8 @@ pub struct Confluence {
 }
 
 const HIGH_CONFLUENCE_VOTES: usize = 4;
+/// Below it one signal would speak for all.
+const WEIGHT_NEEDED_PCT: i32 = 50;
 
 pub fn compute(readings: [(SignalId, Reading); 7]) -> Confluence {
     let signals: Vec<Signal> = readings
@@ -88,18 +91,20 @@ pub fn compute(readings: [(SignalId, Reading); 7]) -> Confluence {
         .sum();
 
     // Beyond 3/10 of the informed weight, written without the division.
-    let direction = if score * 10 > informed_weight * 3 {
-        Verdict::Bullish
+    let direction = if informed_weight < WEIGHT_NEEDED_PCT {
+        None
+    } else if score * 10 > informed_weight * 3 {
+        Some(Verdict::Bullish)
     } else if score * 10 < -informed_weight * 3 {
-        Verdict::Bearish
+        Some(Verdict::Bearish)
     } else {
-        Verdict::Neutral
+        Some(Verdict::Neutral)
     };
     let agreeing = votes
         .iter()
-        .filter(|(_, verdict)| *verdict == direction)
+        .filter(|(_, verdict)| Some(*verdict) == direction)
         .count();
-    let conviction_pct = if informed_weight == 0 {
+    let conviction_pct = if direction.is_none() {
         0.0
     } else {
         f64::from(score.abs()) / f64::from(informed_weight) * 100.0
@@ -108,7 +113,8 @@ pub fn compute(readings: [(SignalId, Reading); 7]) -> Confluence {
     Confluence {
         direction,
         conviction_pct,
-        is_high: direction != Verdict::Neutral && agreeing >= HIGH_CONFLUENCE_VOTES,
+        is_high: matches!(direction, Some(Verdict::Bullish | Verdict::Bearish))
+            && agreeing >= HIGH_CONFLUENCE_VOTES,
         agreeing,
         informed: votes.len(),
         total: signals.len(),
@@ -144,7 +150,7 @@ mod tests {
             };
             let origin = Origin {
                 observed_at: Some("2026-12-22"),
-                source: SourceId::BtcIntel,
+                source: SourceId::Derived,
                 missing: MissingReason::NotCollected,
             };
             (
@@ -161,20 +167,20 @@ mod tests {
 
     #[test]
     fn missing_signals_leave_the_scale() {
-        let result = score("+......");
-        assert_eq!(result.direction, Verdict::Bullish);
-        assert_eq!(result.conviction_pct, 100.0);
-        assert_eq!((result.informed, result.total), (1, 7));
+        let result = score("++0....");
+        assert_eq!(result.direction, Some(Verdict::Bullish));
+        assert_eq!(result.conviction_pct, 75.0);
+        assert_eq!((result.informed, result.total), (3, 7));
     }
 
     #[test]
     fn exactly_thirty_per_cent_is_neutral() {
-        assert_eq!(score("0+00+00").direction, Verdict::Neutral);
+        assert_eq!(score("0+00+00").direction, Some(Verdict::Neutral));
         assert_eq!(score("0+00+00").agreeing, 5);
-        assert_eq!(score("00++000").direction, Verdict::Neutral);
-        assert_eq!(score("+00000+").direction, Verdict::Neutral);
-        assert_eq!(score("+000+00").direction, Verdict::Bullish);
-        assert_eq!(score("-000-00").direction, Verdict::Bearish);
+        assert_eq!(score("00++000").direction, Some(Verdict::Neutral));
+        assert_eq!(score("+00000+").direction, Some(Verdict::Neutral));
+        assert_eq!(score("+000+00").direction, Some(Verdict::Bullish));
+        assert_eq!(score("-000-00").direction, Some(Verdict::Bearish));
     }
 
     #[test]
@@ -185,9 +191,13 @@ mod tests {
     }
 
     #[test]
-    fn no_data_at_all_is_neutral_and_says_so() {
-        let result = score(".......");
-        assert_eq!(result.direction, Verdict::Neutral);
-        assert_eq!((result.conviction_pct, result.informed), (0.0, 0));
+    fn less_than_half_of_the_weight_gives_no_verdict() {
+        for votes in [".......", "+......", "-.....0", "++....."] {
+            let result = score(votes);
+            assert_eq!(result.direction, None, "{votes}");
+            assert_eq!((result.conviction_pct, result.is_high), (0.0, false));
+        }
+        assert_eq!(score("+....++").informed, 3);
+        assert_eq!(score("+-...0.").direction, Some(Verdict::Neutral));
     }
 }

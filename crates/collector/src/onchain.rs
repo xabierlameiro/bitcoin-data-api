@@ -1,6 +1,7 @@
 //! The network every hour: mempool, miners, exchange flows and valuation.
 
-use domain::collected::{OnchainSnapshot, stamp};
+use domain::calendar::unbroken;
+use domain::collected::{NETWORK, OnchainSnapshot, stamp};
 use domain::onchain::{hash_ribbon, mean_close, puell_multiple};
 use domain::stored::{CoinmetricsStatus, ExchangeFlowStatus};
 use jiff::Timestamp;
@@ -81,7 +82,7 @@ pub fn item(
         tracing::warn!("exchange flows withheld: a day of the week is not plausible");
     }
     let snapshot = OnchainSnapshot {
-        metric: "MEMPOOL",
+        metric: NETWORK,
         timestamp: stamp(now),
         source: "mempool_space",
         pending_tx_count: mempool.count,
@@ -96,8 +97,8 @@ pub fn item(
         difficulty: hash_rate.as_ref().map(|rate| rate.difficulty),
         difficulty_retarget_pct: retarget.as_ref().map(|retarget| retarget.change_pct),
         block_height: retarget.and_then(|retarget| retarget.block_height),
-        hash_ribbon_ema_30: ribbon.as_ref().map(|ribbon| ribbon.ema_30),
-        hash_ribbon_ema_60: ribbon.as_ref().map(|ribbon| ribbon.ema_60),
+        hash_ribbon_sma_30: ribbon.as_ref().map(|ribbon| ribbon.sma_30),
+        hash_ribbon_sma_60: ribbon.as_ref().map(|ribbon| ribbon.sma_60),
         hash_ribbon_signal: ribbon.map(|ribbon| ribbon.signal),
         puell_multiple: puell,
         mvrv: metrics.map(|metrics| metrics.mvrv),
@@ -136,11 +137,10 @@ pub async fn run(
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let (collected, closes) = tokio::join!(fetch(client, keys), history.daily_closes(CLOSES));
-    let closes: Vec<f64> = report
-        .kept("daily_closes", closes)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(_, close)| close)
+    let closes = report.kept("daily_closes", closes).unwrap_or_default();
+    let closes: Vec<f64> = unbroken(&closes, |(day, _)| Some(*day))
+        .iter()
+        .map(|(_, close)| *close)
         .collect();
     if let Some(item) = item(collected, &closes, Timestamp::now(), &mut report)? {
         report.write(store, "onchain", &item).await;

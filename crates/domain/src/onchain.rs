@@ -1,7 +1,7 @@
 //! Figures worked out from the network's own history. `None` means there is not
 //! enough of it, or that the result cannot be true.
 
-use crate::indicators::{ema, round2};
+use crate::indicators::{round2, sma};
 use crate::reading::Verdict;
 
 /// Blocks in a day at the ten-minute target.
@@ -16,26 +16,26 @@ const PLAUSIBLE_PUELL: std::ops::RangeInclusive<f64> = 0.05..=20.0;
 const DEVIATION_DAYS: usize = 30;
 
 pub struct HashRibbon {
-    pub ema_30: f64,
-    pub ema_60: f64,
+    pub sma_30: f64,
+    pub sma_60: f64,
     /// Bearish while miners switch off faster than the slow average follows.
     pub signal: Verdict,
 }
 
-/// Daily hash rate, oldest first.
+/// Daily hash rate, oldest first. Simple averages, as Charles Edwards defined it.
 pub fn hash_ribbon(hash_rates: &[f64]) -> Option<HashRibbon> {
-    let ema_30 = ema(hash_rates, 30)?;
-    let ema_60 = ema(hash_rates, 60)?;
-    let signal = if ema_30 > ema_60 {
+    let sma_30 = sma(hash_rates, 30)?;
+    let sma_60 = sma(hash_rates, 60)?;
+    let signal = if sma_30 > sma_60 {
         Verdict::Bullish
-    } else if ema_30 < ema_60 {
+    } else if sma_30 < sma_60 {
         Verdict::Bearish
     } else {
         Verdict::Neutral
     };
     Some(HashRibbon {
-        ema_30,
-        ema_60,
+        sma_30,
+        sma_60,
         signal,
     })
 }
@@ -46,7 +46,7 @@ pub struct RewardPoint {
     pub price_usd: f64,
 }
 
-/// Miner revenue of the last day over the year's daily average. Each point is
+/// Miner revenue, fees included, of the last day over the year's daily average. Each point is
 /// valued at its own price: at today's, the price would cancel out and the
 /// result would always be near 1.
 pub fn puell_multiple(day_sats: f64, price_usd: f64, year: &[RewardPoint]) -> Option<f64> {

@@ -8,13 +8,17 @@ use std::sync::Arc;
 use collector::bedrock::Model;
 use collector::classifier::Classifier;
 use collector::keys::Keys;
+use collector::prediction::PredictError;
 use collector::{
     Domain, Item, Report, Request, economy, institutional, news, onchain, options, prediction,
     price,
 };
 use domain::collected::LastKnown;
 use jiff::Timestamp;
-use lambda_runtime::{Error, LambdaEvent, service_fn, tracing::init_default_subscriber};
+use lambda_runtime::{
+    Error, LambdaEvent, service_fn,
+    tracing::{init_default_subscriber, init_default_subscriber_with_writer},
+};
 use store::Dynamo;
 use thiserror::Error as ThisError;
 
@@ -67,11 +71,20 @@ fn variable(name: &'static str) -> Result<String, StartError> {
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
+    if std::env::var_os("AWS_LAMBDA_RUNTIME_API").is_none() {
+        // The items go to the standard output, so the log cannot.
+        init_default_subscriber_with_writer(std::io::stderr);
+        let client = sources::client()?;
+        return match print_once(&client).await {
+            Err(error) if error.is::<StartError>() || error.is::<PredictError>() => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            result => result,
+        };
+    }
     init_default_subscriber();
     let client = sources::client()?;
-    if std::env::var_os("AWS_LAMBDA_RUNTIME_API").is_none() {
-        return print_once(&client).await;
-    }
 
     let config = aws_config::load_from_env().await;
     let tables = variable("DYNAMODB_TABLE_PREFIX")?;
@@ -99,7 +112,7 @@ async fn print_once(client: &reqwest::Client) -> Result<(), Error> {
     let (keys, now, mut report) = (Keys::default(), Timestamp::now(), Report::default());
     let items: Vec<Item> = match arguments.as_slice() {
         [domain] if domain == "price" => {
-            let collected = price::fetch(client, &keys).await;
+            let collected = price::fetch(client, &keys, 1).await;
             let items = price::items(collected, now, &mut report)?;
             items.into_iter().map(|(_, item)| item).collect()
         }
@@ -124,7 +137,7 @@ async fn print_once(client: &reqwest::Client) -> Result<(), Error> {
         }
         [domain] if domain == "institutional" => {
             let collected = institutional::fetch(client, &keys, now).await;
-            let item = institutional::item(collected, Some(&[]), now, &mut report)?;
+            let item = institutional::item(collected, Some(None), now, &mut report)?;
             item.into_iter().collect()
         }
         [domain] if domain == "prediction" => {

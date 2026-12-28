@@ -1,0 +1,1823 @@
+{
+  "confluence": {
+    "agreeing": 2,
+    "conviction_pct": 63.63636363636363,
+    "direction": "bullish",
+    "informed": 4,
+    "is_high": false,
+    "signals": [
+      {
+        "id": "etf_flow_7d",
+        "observed_at": "2026-12-16",
+        "source": "cryptoetf",
+        "status": "measured",
+        "unit": "btc",
+        "value": 4512.77,
+        "verdict": "bullish",
+        "weight_pct": 25
+      },
+      {
+        "id": "dollar_1d",
+        "reason": "source_unavailable",
+        "source": "derived",
+        "status": "unavailable",
+        "weight_pct": 20
+      },
+      {
+        "id": "mvrv",
+        "observed_at": "2026-12-21",
+        "source": "coinmetrics",
+        "status": "measured",
+        "unit": "ratio",
+        "value": 1.4023,
+        "verdict": "neutral",
+        "weight_pct": 15
+      },
+      {
+        "id": "exchange_netflow_7d",
+        "reason": "implausible_source",
+        "source": "coinmetrics",
+        "status": "unavailable",
+        "weight_pct": 15
+      },
+      {
+        "id": "fed_liquidity_7d",
+        "reason": "source_unavailable",
+        "source": "federal_reserve",
+        "status": "unavailable",
+        "weight_pct": 10
+      },
+      {
+        "id": "m2_yoy",
+        "observed_at": "2026-11-01",
+        "source": "federal_reserve",
+        "status": "measured",
+        "unit": "percent",
+        "value": 4.87,
+        "verdict": "bullish",
+        "weight_pct": 10
+      },
+      {
+        "id": "funding_rate",
+        "observed_at": "2026-12-22T15:00:00.000Z",
+        "source": "binance",
+        "status": "measured",
+        "unit": "percent",
+        "value": 0.009606,
+        "verdict": "neutral",
+        "weight_pct": 5
+      }
+    ],
+    "total": 7
+  },
+  "cycle": {
+    "days_since_halving": 976,
+    "days_to_halving": 481,
+    "last_halving": "2024-04-20",
+    "last_halving_block": 840000,
+    "next_fomc": "2027-01-27",
+    "next_halving": "2028-04-17",
+    "next_halving_block": 1050000,
+    "progress_pct": 66.98695950583391,
+    "rise_from_low": {
+      "reason": "insufficient_history",
+      "source": "derived",
+      "status": "unavailable"
+    }
+  },
+  "derivatives": {
+    "funding_annualised": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "binance",
+      "status": "measured",
+      "unit": "percent",
+      "value": 10.5186,
+      "verdict": "neutral"
+    },
+    "funding_rate": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "binance",
+      "status": "measured",
+      "unit": "percent",
+      "value": 0.009606,
+      "verdict": "neutral"
+    },
+    "implied_volatility_30d": {
+      "reason": "not_collected",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "next_funding_at": "2026-12-22T16:00:00.000Z",
+    "skew_25d_1m": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "binance",
+      "status": "measured",
+      "unit": "percent",
+      "value": -4.12,
+      "verdict": "bearish"
+    }
+  },
+  "generated_at": "2026-12-22T15:20:00Z",
+  "history": {
+    "dollar_index": [],
+    "etf_flow": [
+      [
+        "2026-09-28",
+        309.28
+      ],
+      [
+        "2026-09-29",
+        4864.08
+      ],
+      [
+        "2026-09-30",
+        -910.51
+      ],
+      [
+        "2026-10-01",
+        -3612.57
+      ],
+      [
+        "2026-10-02",
+        396.31
+      ],
+      [
+        "2026-10-05",
+        2802.33
+      ],
+      [
+        "2026-10-06",
+        -164.01
+      ],
+      [
+        "2026-10-07",
+        2510.15
+      ],
+      [
+        "2026-10-08",
+        -1729.5
+      ],
+      [
+        "2026-10-09",
+        1080.06
+      ],
+      [
+        "2026-10-12",
+        1830.69
+      ],
+      [
+        "2026-10-13",
+        2256.14
+      ],
+      [
+        "2026-10-14",
+        -1263.68
+      ],
+      [
+        "2026-10-15",
+        621.4
+      ],
+      [
+        "2026-10-16",
+        15.69
+      ],
+      [
+        "2026-10-19",
+        -117.13
+      ],
+      [
+        "2026-10-20",
+        800.91
+      ],
+      [
+        "2026-10-21",
+        254.44
+      ],
+      [
+        "2026-10-22",
+        -1288.1
+      ],
+      [
+        "2026-10-23",
+        -2098.38
+      ],
+      [
+        "2026-10-26",
+        118.91
+      ],
+      [
+        "2026-10-27",
+        -183.17
+      ],
+      [
+        "2026-10-28",
+        -2815.94
+      ],
+      [
+        "2026-10-29",
+        962.67
+      ],
+      [
+        "2026-10-30",
+        -2950.48
+      ],
+      [
+        "2026-11-02",
+        287.03
+      ],
+      [
+        "2026-11-03",
+        -1206.09
+      ],
+      [
+        "2026-11-04",
+        569.99
+      ],
+      [
+        "2026-11-05",
+        -674.14
+      ],
+      [
+        "2026-11-06",
+        -2104.45
+      ],
+      [
+        "2026-11-09",
+        2055.16
+      ],
+      [
+        "2026-11-10",
+        5003.55
+      ],
+      [
+        "2026-11-11",
+        2106.86
+      ],
+      [
+        "2026-11-12",
+        -1436.75
+      ],
+      [
+        "2026-11-13",
+        1354.83
+      ],
+      [
+        "2026-11-16",
+        1035.18
+      ],
+      [
+        "2026-11-17",
+        777.41
+      ],
+      [
+        "2026-11-18",
+        -492.71
+      ],
+      [
+        "2026-11-19",
+        -1310.14
+      ],
+      [
+        "2026-11-20",
+        2318.57
+      ],
+      [
+        "2026-11-23",
+        2486.03
+      ],
+      [
+        "2026-11-24",
+        -2146.06
+      ],
+      [
+        "2026-11-25",
+        3514.55
+      ],
+      [
+        "2026-11-26",
+        23.36
+      ],
+      [
+        "2026-11-27",
+        -4440.41
+      ],
+      [
+        "2026-11-30",
+        -999.98
+      ],
+      [
+        "2026-12-01",
+        -1369.52
+      ],
+      [
+        "2026-12-02",
+        2799.73
+      ],
+      [
+        "2026-12-03",
+        -1126.93
+      ],
+      [
+        "2026-12-04",
+        -3283.89
+      ],
+      [
+        "2026-12-07",
+        771.73
+      ],
+      [
+        "2026-12-08",
+        -1436.24
+      ],
+      [
+        "2026-12-09",
+        -627.43
+      ],
+      [
+        "2026-12-10",
+        2025.9
+      ],
+      [
+        "2026-12-11",
+        -1815.86
+      ],
+      [
+        "2026-12-14",
+        3227.8
+      ],
+      [
+        "2026-12-15",
+        -336.97
+      ],
+      [
+        "2026-12-16",
+        1411.9
+      ]
+    ],
+    "exchange_netflow": [
+      [
+        "2026-12-19",
+        -1154.5
+      ],
+      [
+        "2026-12-20",
+        2316.22
+      ],
+      [
+        "2026-12-21",
+        null
+      ]
+    ],
+    "fed_liquidity": [
+      [
+        "2026-12-20",
+        5751.0
+      ],
+      [
+        "2026-12-21",
+        5737.8
+      ],
+      [
+        "2026-12-22",
+        5734.1
+      ]
+    ],
+    "funding_rate": [
+      [
+        "2026-11-22",
+        0.01134
+      ],
+      [
+        "2026-11-23",
+        0.004194
+      ],
+      [
+        "2026-11-24",
+        0.003171
+      ],
+      [
+        "2026-11-25",
+        0.013934
+      ],
+      [
+        "2026-11-26",
+        0.00082
+      ],
+      [
+        "2026-11-27",
+        0.012215
+      ],
+      [
+        "2026-11-28",
+        0.01167
+      ],
+      [
+        "2026-11-29",
+        0.010646
+      ],
+      [
+        "2026-11-30",
+        0.007376
+      ],
+      [
+        "2026-12-01",
+        0.002727
+      ],
+      [
+        "2026-12-02",
+        0.004999
+      ],
+      [
+        "2026-12-03",
+        0.005303
+      ],
+      [
+        "2026-12-04",
+        0.006261
+      ],
+      [
+        "2026-12-05",
+        0.005327
+      ],
+      [
+        "2026-12-06",
+        -0.001701
+      ],
+      [
+        "2026-12-07",
+        0.009471
+      ],
+      [
+        "2026-12-08",
+        0.003444
+      ],
+      [
+        "2026-12-09",
+        0.007328
+      ],
+      [
+        "2026-12-10",
+        0.014364
+      ],
+      [
+        "2026-12-11",
+        0.009103
+      ],
+      [
+        "2026-12-12",
+        0.005062
+      ],
+      [
+        "2026-12-13",
+        0.003776
+      ],
+      [
+        "2026-12-14",
+        0.0024
+      ],
+      [
+        "2026-12-15",
+        0.010424
+      ],
+      [
+        "2026-12-16",
+        0.004085
+      ],
+      [
+        "2026-12-17",
+        0.003436
+      ],
+      [
+        "2026-12-18",
+        0.005465
+      ],
+      [
+        "2026-12-19",
+        0.008208
+      ],
+      [
+        "2026-12-20",
+        0.009609
+      ],
+      [
+        "2026-12-21",
+        0.006048
+      ],
+      [
+        "2026-12-22",
+        0.009606
+      ]
+    ],
+    "m2_yoy": [
+      [
+        "2026-12-20",
+        4.87
+      ],
+      [
+        "2026-12-21",
+        4.87
+      ],
+      [
+        "2026-12-22",
+        4.87
+      ]
+    ],
+    "mvrv": [
+      [
+        "2026-12-19",
+        1.3956
+      ],
+      [
+        "2026-12-20",
+        1.4526
+      ],
+      [
+        "2026-12-21",
+        1.4023
+      ]
+    ],
+    "price": [
+      [
+        "2026-08-24",
+        81983.54
+      ],
+      [
+        "2026-08-25",
+        84349.65
+      ],
+      [
+        "2026-08-26",
+        85916.54
+      ],
+      [
+        "2026-08-27",
+        89965.28
+      ],
+      [
+        "2026-08-28",
+        89066.54
+      ],
+      [
+        "2026-08-29",
+        89086.95
+      ],
+      [
+        "2026-08-30",
+        86752.82
+      ],
+      [
+        "2026-08-31",
+        89346.87
+      ],
+      [
+        "2026-09-01",
+        87666.37
+      ],
+      [
+        "2026-09-02",
+        87233.38
+      ],
+      [
+        "2026-09-03",
+        87809.07
+      ],
+      [
+        "2026-09-04",
+        89806.79
+      ],
+      [
+        "2026-09-05",
+        90670.96
+      ],
+      [
+        "2026-09-06",
+        93187.14
+      ],
+      [
+        "2026-09-07",
+        91028.88
+      ],
+      [
+        "2026-09-08",
+        90484.68
+      ],
+      [
+        "2026-09-09",
+        88291.8
+      ],
+      [
+        "2026-09-10",
+        88813.54
+      ],
+      [
+        "2026-09-11",
+        89452.07
+      ],
+      [
+        "2026-09-12",
+        89219.96
+      ],
+      [
+        "2026-09-13",
+        88569.19
+      ],
+      [
+        "2026-09-14",
+        88453.89
+      ],
+      [
+        "2026-09-15",
+        87257.41
+      ],
+      [
+        "2026-09-16",
+        88456.24
+      ],
+      [
+        "2026-09-17",
+        89090.75
+      ],
+      [
+        "2026-09-18",
+        89385.21
+      ],
+      [
+        "2026-09-19",
+        87064.71
+      ],
+      [
+        "2026-09-20",
+        85391.71
+      ],
+      [
+        "2026-09-21",
+        85743.17
+      ],
+      [
+        "2026-09-22",
+        85133.24
+      ],
+      [
+        "2026-09-23",
+        85559.07
+      ],
+      [
+        "2026-09-24",
+        85905.4
+      ],
+      [
+        "2026-09-25",
+        86906.95
+      ],
+      [
+        "2026-09-26",
+        86372.16
+      ],
+      [
+        "2026-09-27",
+        85290.69
+      ],
+      [
+        "2026-09-28",
+        85453.95
+      ],
+      [
+        "2026-09-29",
+        85648.12
+      ],
+      [
+        "2026-09-30",
+        87161.86
+      ],
+      [
+        "2026-10-01",
+        86904.94
+      ],
+      [
+        "2026-10-02",
+        88618.6
+      ],
+      [
+        "2026-10-03",
+        86932.99
+      ],
+      [
+        "2026-10-04",
+        88058.9
+      ],
+      [
+        "2026-10-05",
+        85825.12
+      ],
+      [
+        "2026-10-06",
+        85266.2
+      ],
+      [
+        "2026-10-07",
+        84079.07
+      ],
+      [
+        "2026-10-08",
+        83975.82
+      ],
+      [
+        "2026-10-09",
+        86316.22
+      ],
+      [
+        "2026-10-10",
+        85520.53
+      ],
+      [
+        "2026-10-11",
+        84227.71
+      ],
+      [
+        "2026-10-12",
+        84477.34
+      ],
+      [
+        "2026-10-13",
+        85161.06
+      ],
+      [
+        "2026-10-14",
+        85573.66
+      ],
+      [
+        "2026-10-15",
+        88176.69
+      ],
+      [
+        "2026-10-16",
+        90728.02
+      ],
+      [
+        "2026-10-17",
+        90833.34
+      ],
+      [
+        "2026-10-18",
+        90994.44
+      ],
+      [
+        "2026-10-19",
+        90550.89
+      ],
+      [
+        "2026-10-20",
+        89913.47
+      ],
+      [
+        "2026-10-21",
+        88127.12
+      ],
+      [
+        "2026-10-22",
+        89620.92
+      ],
+      [
+        "2026-10-23",
+        87657.61
+      ],
+      [
+        "2026-10-24",
+        88747.77
+      ],
+      [
+        "2026-10-25",
+        86698.05
+      ],
+      [
+        "2026-10-26",
+        87931.4
+      ],
+      [
+        "2026-10-27",
+        88315.1
+      ],
+      [
+        "2026-10-28",
+        91629.03
+      ],
+      [
+        "2026-10-29",
+        92067.4
+      ],
+      [
+        "2026-10-30",
+        97032.49
+      ],
+      [
+        "2026-10-31",
+        95778.11
+      ],
+      [
+        "2026-11-01",
+        95329.33
+      ],
+      [
+        "2026-11-02",
+        95596.74
+      ],
+      [
+        "2026-11-03",
+        95822.43
+      ],
+      [
+        "2026-11-04",
+        90572.54
+      ],
+      [
+        "2026-11-05",
+        93209.4
+      ],
+      [
+        "2026-11-06",
+        95325.42
+      ],
+      [
+        "2026-11-07",
+        96545.26
+      ],
+      [
+        "2026-11-08",
+        97218.72
+      ],
+      [
+        "2026-11-09",
+        95776.31
+      ],
+      [
+        "2026-11-10",
+        94473.58
+      ],
+      [
+        "2026-11-11",
+        95236.83
+      ],
+      [
+        "2026-11-12",
+        96586.75
+      ],
+      [
+        "2026-11-13",
+        95721.93
+      ],
+      [
+        "2026-11-14",
+        99846.79
+      ],
+      [
+        "2026-11-15",
+        98591.68
+      ],
+      [
+        "2026-11-16",
+        98542.43
+      ],
+      [
+        "2026-11-17",
+        98019.93
+      ],
+      [
+        "2026-11-18",
+        99149.72
+      ],
+      [
+        "2026-11-19",
+        100659.65
+      ],
+      [
+        "2026-11-20",
+        102601.98
+      ],
+      [
+        "2026-11-21",
+        102924.46
+      ],
+      [
+        "2026-11-22",
+        103064.76
+      ],
+      [
+        "2026-11-23",
+        99204.82
+      ],
+      [
+        "2026-11-24",
+        99358.9
+      ],
+      [
+        "2026-11-25",
+        99798.19
+      ],
+      [
+        "2026-11-26",
+        100886.32
+      ],
+      [
+        "2026-11-27",
+        95030.38
+      ],
+      [
+        "2026-11-28",
+        95083.21
+      ],
+      [
+        "2026-11-29",
+        94870.22
+      ],
+      [
+        "2026-11-30",
+        91821.27
+      ],
+      [
+        "2026-12-01",
+        95312.96
+      ],
+      [
+        "2026-12-02",
+        95338.81
+      ],
+      [
+        "2026-12-03",
+        93012.6
+      ],
+      [
+        "2026-12-04",
+        92280.11
+      ],
+      [
+        "2026-12-05",
+        93045.71
+      ],
+      [
+        "2026-12-06",
+        91936.44
+      ],
+      [
+        "2026-12-07",
+        94374.81
+      ],
+      [
+        "2026-12-08",
+        94989.16
+      ],
+      [
+        "2026-12-09",
+        95177.71
+      ],
+      [
+        "2026-12-10",
+        95268.08
+      ],
+      [
+        "2026-12-11",
+        94792.81
+      ],
+      [
+        "2026-12-12",
+        94863.16
+      ],
+      [
+        "2026-12-13",
+        94498.46
+      ],
+      [
+        "2026-12-14",
+        92589.12
+      ],
+      [
+        "2026-12-15",
+        94235.21
+      ],
+      [
+        "2026-12-16",
+        97346.97
+      ],
+      [
+        "2026-12-17",
+        98620.76
+      ],
+      [
+        "2026-12-18",
+        97857.96
+      ],
+      [
+        "2026-12-19",
+        97251.02
+      ],
+      [
+        "2026-12-20",
+        96155.73
+      ],
+      [
+        "2026-12-21",
+        94384.63
+      ]
+    ]
+  },
+  "institutional": {
+    "funds": [
+      {
+        "flow": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "flow_usd": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "holdings": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "btc",
+          "value": 700000.0
+        },
+        "holdings_usd": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "usd",
+          "value": 52500000000.0
+        },
+        "ticker": "IBIT"
+      },
+      {
+        "flow": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "flow_usd": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "holdings": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "btc",
+          "value": 180000.0
+        },
+        "holdings_usd": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "usd",
+          "value": 13500000000.0
+        },
+        "ticker": "FBTC"
+      },
+      {
+        "flow": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "flow_usd": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "holdings": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "btc",
+          "value": 150000.0
+        },
+        "holdings_usd": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "usd",
+          "value": 11250000000.0
+        },
+        "ticker": "GBTC"
+      },
+      {
+        "flow": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "flow_usd": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "holdings": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "btc",
+          "value": 40000.0
+        },
+        "holdings_usd": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "usd",
+          "value": 3000000000.0
+        },
+        "ticker": "BITB"
+      },
+      {
+        "flow": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "flow_usd": {
+          "reason": "source_unavailable",
+          "source": "cryptoetf",
+          "status": "unavailable"
+        },
+        "holdings": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "btc",
+          "value": 30000.0
+        },
+        "holdings_usd": {
+          "observed_at": "2026-12-17",
+          "source": "cryptoetf",
+          "status": "measured",
+          "unit": "usd",
+          "value": 2250000000.0
+        },
+        "ticker": "TBIT"
+      }
+    ],
+    "holdings": {
+      "observed_at": "2026-12-17",
+      "source": "derived",
+      "status": "measured",
+      "unit": "btc",
+      "value": 1100000.0
+    },
+    "liquidations_long": {
+      "reason": "not_collected",
+      "source": "coinalyze",
+      "status": "unavailable"
+    },
+    "liquidations_short": {
+      "reason": "not_collected",
+      "source": "coinalyze",
+      "status": "unavailable"
+    },
+    "liquidations_total": {
+      "reason": "not_collected",
+      "source": "coinalyze",
+      "status": "unavailable"
+    },
+    "net_flow": {
+      "reason": "source_unavailable",
+      "source": "cryptoetf",
+      "status": "unavailable"
+    },
+    "net_flow_usd": {
+      "reason": "source_unavailable",
+      "source": "cryptoetf",
+      "status": "unavailable"
+    },
+    "other_funds_flow": {
+      "reason": "source_unavailable",
+      "source": "cryptoetf",
+      "status": "unavailable"
+    },
+    "other_funds_flow_usd": {
+      "reason": "source_unavailable",
+      "source": "cryptoetf",
+      "status": "unavailable"
+    },
+    "session": "2026-12-18",
+    "sessions_behind": 1
+  },
+  "macro": {
+    "cpi_yoy": {
+      "reason": "source_unavailable",
+      "source": "bls",
+      "status": "unavailable"
+    },
+    "dollar_btc_correlation": {
+      "reason": "source_unavailable",
+      "source": "derived",
+      "status": "unavailable"
+    },
+    "dollar_index": {
+      "reason": "source_unavailable",
+      "source": "derived",
+      "status": "unavailable"
+    },
+    "dollar_index_change_1d": {
+      "reason": "source_unavailable",
+      "source": "derived",
+      "status": "unavailable"
+    },
+    "fed_effective": {
+      "observed_at": "2026-12-21",
+      "source": "new_york_fed",
+      "status": "measured",
+      "unit": "percent",
+      "value": 3.38
+    },
+    "fed_target_high": {
+      "observed_at": "2026-12-21",
+      "source": "new_york_fed",
+      "status": "measured",
+      "unit": "percent",
+      "value": 3.5
+    },
+    "fed_target_low": {
+      "observed_at": "2026-12-21",
+      "source": "new_york_fed",
+      "status": "measured",
+      "unit": "percent",
+      "value": 3.25
+    },
+    "gold": {
+      "reason": "source_unavailable",
+      "source": "national_bank_of_ukraine",
+      "status": "unavailable"
+    },
+    "m2": {
+      "observed_at": "2026-11-01",
+      "source": "federal_reserve",
+      "status": "measured",
+      "unit": "usd_billions",
+      "value": 22812.4,
+      "verdict": "bullish"
+    },
+    "m2_yoy": {
+      "observed_at": "2026-11-01",
+      "source": "federal_reserve",
+      "status": "measured",
+      "unit": "percent",
+      "value": 4.87,
+      "verdict": "bullish"
+    },
+    "net_liquidity": {
+      "reason": "source_unavailable",
+      "source": "federal_reserve",
+      "status": "unavailable"
+    },
+    "net_liquidity_change_7d": {
+      "reason": "source_unavailable",
+      "source": "federal_reserve",
+      "status": "unavailable"
+    },
+    "net_liquidity_change_7d_pct": {
+      "reason": "source_unavailable",
+      "source": "federal_reserve",
+      "status": "unavailable"
+    },
+    "ten_year_yield": {
+      "observed_at": "2026-12-21",
+      "source": "treasury",
+      "status": "measured",
+      "unit": "percent",
+      "value": 4.61,
+      "verdict": "bearish"
+    }
+  },
+  "news": {
+    "bias": null,
+    "classified": 6,
+    "fear_and_greed": {
+      "reason": "source_unavailable",
+      "source": "alternative_me",
+      "status": "unavailable"
+    },
+    "headlines": [
+      {
+        "published_at": "2026-12-22T14:00:00.000Z",
+        "publisher": "CNBC",
+        "sentiment": null,
+        "source": "gdelt",
+        "title": "Made-up Bitcoin headline 1",
+        "url": "https://example.com/news/1"
+      },
+      {
+        "published_at": "2026-12-22T11:00:00.000Z",
+        "publisher": "NewsBTC",
+        "sentiment": null,
+        "source": "gdelt",
+        "title": "Made-up Bitcoin headline 2",
+        "url": "https://example.com/news/2"
+      },
+      {
+        "published_at": "2026-12-22T08:00:00.000Z",
+        "publisher": "Kitco",
+        "sentiment": null,
+        "source": "gdelt",
+        "title": "Made-up Bitcoin headline 3",
+        "url": "https://example.com/news/3"
+      },
+      {
+        "published_at": "2026-12-22T05:00:00.000Z",
+        "publisher": "investingLive",
+        "sentiment": null,
+        "source": "gdelt",
+        "title": "Made-up Bitcoin headline 4",
+        "url": "https://example.com/news/4"
+      },
+      {
+        "published_at": "2026-12-22T02:00:00.000Z",
+        "publisher": "Seeking Alpha",
+        "sentiment": "bearish",
+        "source": "gdelt",
+        "title": "Made-up Bitcoin headline 5",
+        "url": "https://example.com/news/5"
+      }
+    ]
+  },
+  "onchain": {
+    "difficulty": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "difficulty",
+      "value": 148730000000000.0
+    },
+    "exchange_netflow_1d": {
+      "reason": "implausible_source",
+      "source": "coinmetrics",
+      "status": "unavailable"
+    },
+    "exchange_netflow_7d": {
+      "reason": "implausible_source",
+      "source": "coinmetrics",
+      "status": "unavailable"
+    },
+    "exchange_reserve": {
+      "reason": "implausible_source",
+      "source": "coinmetrics",
+      "status": "unavailable"
+    },
+    "fee_economy": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "sat_per_vbyte",
+      "value": 1.6
+    },
+    "fee_half_hour": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "sat_per_vbyte",
+      "value": 4.1
+    },
+    "fee_minimum": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "sat_per_vbyte",
+      "value": 1.0
+    },
+    "fee_next_block": {
+      "reason": "not_collected",
+      "source": "mempool_space",
+      "status": "unavailable"
+    },
+    "fee_one_hour": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "sat_per_vbyte",
+      "value": 2.7
+    },
+    "hash_rate": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "exahash_per_second",
+      "value": 1043.21
+    },
+    "hash_rate_sma_30d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "exahash_per_second",
+      "value": 1021.4,
+      "verdict": "bearish"
+    },
+    "hash_rate_sma_60d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "exahash_per_second",
+      "value": 1033.9
+    },
+    "mean_price_365d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "binance",
+      "stands_in_for": "long_term_holder_realized_price",
+      "status": "proxy",
+      "unit": "usd",
+      "value": 68432.1
+    },
+    "mean_price_90d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "binance",
+      "stands_in_for": "short_term_holder_realized_price",
+      "status": "proxy",
+      "unit": "usd",
+      "value": 71234.5
+    },
+    "mempool_fees": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "btc",
+      "value": 0.41873
+    },
+    "mempool_size": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "megabytes",
+      "value": 27.46
+    },
+    "mvrv": {
+      "observed_at": "2026-12-21",
+      "source": "coinmetrics",
+      "status": "measured",
+      "unit": "ratio",
+      "value": 1.4023,
+      "verdict": "neutral"
+    },
+    "mvrv_deviation": {
+      "reason": "not_collected",
+      "source": "coinmetrics",
+      "status": "unavailable"
+    },
+    "next_difficulty_change": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "percent",
+      "value": -6.12,
+      "verdict": "bearish"
+    },
+    "nupl": {
+      "observed_at": "2026-12-21",
+      "source": "coinmetrics",
+      "status": "measured",
+      "unit": "ratio",
+      "value": 0.28688583042145055
+    },
+    "pending_transactions": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "mempool_space",
+      "status": "measured",
+      "unit": "transactions",
+      "value": 48231.0
+    },
+    "puell_multiple": {
+      "reason": "not_collected",
+      "source": "mempool_space",
+      "status": "unavailable"
+    },
+    "stablecoin_supply_ratio": {
+      "reason": "not_collected",
+      "source": "coingecko",
+      "status": "unavailable"
+    },
+    "usdc_market_cap": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "usd",
+      "value": 76400000000.0
+    },
+    "usdt_market_cap": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "usd",
+      "value": 187300000000.0
+    }
+  },
+  "prediction": {
+    "latest": {
+      "cited": [
+        "A made-up signal"
+      ],
+      "contradicts_confluence": true,
+      "data_from": "2026-12-22T14:00:00.000Z",
+      "direction": "bearish",
+      "is_overtaken": true,
+      "made_at": "2026-12-22T14:30:00.000Z",
+      "price_then_usd": 94384.63,
+      "risks": [
+        "A made-up risk"
+      ],
+      "stated_confidence_pct": 62.0,
+      "status": "available",
+      "targets": [
+        {
+          "days": 7,
+          "direction": "bearish",
+          "high_usd": 45000.0,
+          "low_usd": 35000.0,
+          "target_usd": 40000.0
+        },
+        {
+          "days": 30,
+          "direction": "bearish",
+          "high_usd": 45000.0,
+          "low_usd": 35000.0,
+          "target_usd": 40000.0
+        },
+        {
+          "days": 90,
+          "direction": "bearish",
+          "high_usd": 45000.0,
+          "low_usd": 35000.0,
+          "target_usd": 40000.0
+        }
+      ]
+    },
+    "record": {
+      "horizons": [
+        {
+          "days": 7,
+          "direction": null,
+          "independent": 0,
+          "predictions": 3,
+          "range": null,
+          "settled": 0
+        },
+        {
+          "days": 30,
+          "direction": null,
+          "independent": 0,
+          "predictions": 3,
+          "range": null,
+          "settled": 0
+        },
+        {
+          "days": 90,
+          "direction": null,
+          "independent": 0,
+          "predictions": 3,
+          "range": null,
+          "settled": 0
+        }
+      ],
+      "status": "available"
+    }
+  },
+  "price": {
+    "change_24h": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "percent",
+      "value": -1.237
+    },
+    "change_30d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "percent",
+      "value": -7.904
+    },
+    "change_7d": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "percent",
+      "value": 4.318
+    },
+    "high_1y": {
+      "reason": "insufficient_history",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "low_1y": {
+      "reason": "insufficient_history",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "market_cap": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "usd",
+      "value": 1919896725000.0
+    },
+    "spot": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "usd",
+      "value": 95517.25
+    },
+    "volume_24h": {
+      "observed_at": "2026-12-22T15:00:00.000Z",
+      "source": "coingecko",
+      "status": "measured",
+      "unit": "usd",
+      "value": 31234567890.0
+    }
+  },
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "coingecko",
+      "license": null,
+      "license_url": null,
+      "name": "CoinGecko",
+      "notice": "Powered by CoinGecko.",
+      "url": "https://www.coingecko.com"
+    },
+    {
+      "id": "binance",
+      "license": "CC BY-NC-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "name": "Binance",
+      "notice": null,
+      "url": "https://www.binance.com"
+    },
+    {
+      "id": "cryptoetf",
+      "license": null,
+      "license_url": null,
+      "name": "cryptoetf.today",
+      "notice": null,
+      "url": "https://cryptoetf.today"
+    },
+    {
+      "id": "coinmetrics",
+      "license": "CC BY-NC 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "name": "Coin Metrics Community",
+      "notice": null,
+      "url": "https://coinmetrics.io/community-network-data/"
+    },
+    {
+      "id": "mempool_space",
+      "license": null,
+      "license_url": null,
+      "name": "mempool.space",
+      "notice": null,
+      "url": "https://mempool.space"
+    },
+    {
+      "id": "new_york_fed",
+      "license": null,
+      "license_url": null,
+      "name": "Federal Reserve Bank of New York",
+      "notice": "The Effective Federal Funds Rate is subject to the Terms of Use posted at newyorkfed.org. The New York Fed is not responsible for its publication here, does not sanction or endorse any particular republication, and has no liability for your use.",
+      "url": "https://www.newyorkfed.org/markets/reference-rates/effr"
+    },
+    {
+      "id": "federal_reserve",
+      "license": null,
+      "license_url": null,
+      "name": "Federal Reserve Board",
+      "notice": null,
+      "url": "https://www.federalreserve.gov/releases/"
+    },
+    {
+      "id": "treasury",
+      "license": null,
+      "license_url": null,
+      "name": "U.S. Treasury",
+      "notice": null,
+      "url": "https://home.treasury.gov"
+    },
+    {
+      "id": "bls",
+      "license": "Public domain",
+      "license_url": null,
+      "name": "U.S. Bureau of Labor Statistics",
+      "notice": "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.",
+      "url": "https://www.bls.gov/cpi/"
+    },
+    {
+      "id": "ecb",
+      "license": null,
+      "license_url": null,
+      "name": "European Central Bank",
+      "notice": null,
+      "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/"
+    },
+    {
+      "id": "national_bank_of_ukraine",
+      "license": null,
+      "license_url": null,
+      "name": "National Bank of Ukraine",
+      "notice": null,
+      "url": "https://bank.gov.ua"
+    },
+    {
+      "id": "coinalyze",
+      "license": null,
+      "license_url": null,
+      "name": "Coinalyze",
+      "notice": null,
+      "url": "https://coinalyze.net"
+    },
+    {
+      "id": "alternative_me",
+      "license": null,
+      "license_url": null,
+      "name": "alternative.me",
+      "notice": null,
+      "url": "https://alternative.me/crypto/fear-and-greed-index/"
+    },
+    {
+      "id": "gdelt",
+      "license": null,
+      "license_url": null,
+      "name": "The GDELT Project",
+      "notice": null,
+      "url": "https://www.gdeltproject.org"
+    },
+    {
+      "id": "derived",
+      "license": "MIT",
+      "license_url": null,
+      "name": "bitcoin-data-api",
+      "notice": null,
+      "url": "https://github.com/xabierlameiro/bitcoin-data-api"
+    }
+  ],
+  "technical": {
+    "ema_200d": {
+      "reason": "insufficient_history",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "macd_histogram": {
+      "observed_at": "2026-12-21",
+      "source": "binance",
+      "status": "measured",
+      "unit": "usd",
+      "value": 158.3692725693472,
+      "verdict": "bullish"
+    },
+    "macd_line": {
+      "observed_at": "2026-12-21",
+      "source": "binance",
+      "status": "measured",
+      "unit": "usd",
+      "value": 146.77704707135854,
+      "verdict": "bullish"
+    },
+    "macd_signal": {
+      "observed_at": "2026-12-21",
+      "source": "binance",
+      "status": "measured",
+      "unit": "usd",
+      "value": -11.592225497988661
+    },
+    "pi_cycle_level": {
+      "reason": "insufficient_history",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "rsi_14d": {
+      "observed_at": "2026-12-21",
+      "source": "binance",
+      "status": "measured",
+      "unit": "score",
+      "value": 46.19670605676058,
+      "verdict": "neutral"
+    },
+    "sma_111d": {
+      "observed_at": "2026-12-21",
+      "source": "binance",
+      "status": "measured",
+      "unit": "usd",
+      "value": 91844.90243243247,
+      "verdict": "bullish"
+    },
+    "sma_350d": {
+      "reason": "insufficient_history",
+      "source": "binance",
+      "status": "unavailable"
+    },
+    "volume_delta_24h": {
+      "reason": "not_collected",
+      "source": "binance",
+      "status": "unavailable"
+    }
+  },
+  "trend": {
+    "reason": "source_unavailable",
+    "status": "unavailable"
+  }
+}

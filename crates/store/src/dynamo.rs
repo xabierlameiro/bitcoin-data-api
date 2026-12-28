@@ -5,7 +5,7 @@ use aws_sdk_dynamodb::error::DisplayErrorContext;
 use aws_sdk_dynamodb::types::AttributeValue;
 use domain::calendar::parse_day;
 use domain::collected::{BITCOIN, ECONOMY, FUNDS, LastKnown};
-use domain::stored::EtfFund;
+use domain::stored::LastSession;
 use jiff::civil::Date;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -117,17 +117,22 @@ impl Dynamo {
         .await
     }
 
-    /// The funds of the newest session. Empty only when there is no session: one
-    /// that cannot be understood is an error, not a table without funds.
-    pub async fn last_funds(&self) -> Result<Vec<EtfFund>, ReadError> {
+    /// The newest session. None only when there is none: one that cannot be
+    /// understood is an error, not an empty table.
+    pub async fn last_session(&self) -> Result<Option<LastSession>, ReadError> {
         let query = Query {
             table: Table::Institutional,
             partition: FUNDS,
             range: Range::Newest(1),
-            fields: &["flows"],
+            fields: &[
+                "date",
+                "collected_on",
+                "flows",
+                "liquidations_long_24h_usd",
+                "liquidations_short_24h_usd",
+            ],
         };
-        let sessions = self.items(&query).await?;
-        funds(&sessions)
+        last_session(self.items(&query).await?)
     }
 
     /// The newest of each reading, among the snapshots of a day.
@@ -147,11 +152,11 @@ impl Dynamo {
     }
 }
 
-fn funds(sessions: &[Value]) -> Result<Vec<EtfFund>, ReadError> {
-    if sessions.is_empty() {
-        return Ok(Vec::new());
-    }
-    newest(sessions, "flows").ok_or(ReadError::Shape("funds"))
+fn last_session(mut sessions: Vec<Value>) -> Result<Option<LastSession>, ReadError> {
+    sessions
+        .pop()
+        .map(|session| serde_json::from_value(session).map_err(|_| ReadError::Shape("funds")))
+        .transpose()
 }
 
 /// From items that come oldest first.
@@ -195,9 +200,11 @@ mod tests {
 
     #[test]
     fn funds_that_cannot_be_read_are_not_an_empty_table() {
-        assert!(funds(&[]).unwrap().is_empty());
-        assert!(funds(&[serde_json::json!({"flows": [{"fund": "IBIT"}]})]).is_err());
-        assert!(funds(&[serde_json::json!({})]).is_err());
+        let read = |flows| last_session(vec![serde_json::json!({"date": "x", "flows": flows})]);
+        assert!(last_session(Vec::new()).unwrap().is_none());
+        assert!(read(serde_json::json!([])).unwrap().is_some());
+        assert!(read(serde_json::json!([{"fund": "IBIT"}])).is_err());
+        assert!(read(Value::Null).is_err());
     }
 
     #[test]

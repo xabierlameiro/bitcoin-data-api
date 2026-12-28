@@ -132,7 +132,7 @@ def onchain() -> dict:
 
 
 def marked(listed: dict) -> dict:
-    """The same contract as Binance gives it, with the price of its volatility."""
+    """A contract as Binance gives it, with the price of its volatility."""
     _, expiry, strike, side = listed["instrument_name"].split("-")
     expires = datetime.strptime(expiry, "%d%b%y").replace(hour=8, tzinfo=timezone.utc)
     years = (expires.timestamp() - NOW_MS / 1000) / 86_400 / 365
@@ -168,16 +168,13 @@ def options() -> dict:
                 book.append(
                     {
                         "instrument_name": f"BTC-{expiry}-{strike}-{side}",
-                        "open_interest": round(random.expovariate(1 / 180), 1),
                         "mark_iv": round(smile + random.uniform(-0.4, 0.4), 2),
                         "underlying_price": forward + 0.25,
                     }
                 )
     marks = [marked(listed) for listed in book]
-    # The exchange lists them in no order, and some have no quote.
-    random.shuffle(book)
-    for listed in book[::40]:
-        listed["mark_iv"] = 0.0
+    # The exchange lists them in no order.
+    random.shuffle(marks)
     return {
         "/fapi/v1/premiumIndex": {
             "symbol": "BTCUSDT",
@@ -187,16 +184,6 @@ def options() -> dict:
             "nextFundingTime": 1_797_984_000_000,
             "time": 1_797_951_875_003,
         },
-        "/api/v2/public/get_volatility_index_data": {
-            "result": {
-                "data": [
-                    [1_797_944_400_000, 63.78, 64.27, 63.78, 64.2],
-                    [1_797_948_000_000, 64.2, 64.46, 64.18, 64.35],
-                ]
-            }
-        },
-        "/api/v2/public/get_book_summary_by_currency": {"result": book},
-        "/api/v2/public/get_index_price": {"result": {"index_price": 45461.17}},
         "/eapi/v1/mark": marks,
     }
 
@@ -211,7 +198,7 @@ def signed(value: int) -> str:
 
 
 def macro() -> dict:
-    """The same figures as each publisher gives them and as FRED does."""
+    """The figures as each publisher gives them."""
     week, before = date(2026, 12, 16), date(2026, 12, 9)
     assets, assets_change = 6_612_347, -8_459
     cash, cash_change = 791_238, 23_571
@@ -264,9 +251,6 @@ def macro() -> dict:
     sessions = [date(2026, 12, 22) - timedelta(days=back) for back in range(90, -1, -1)]
     sessions = [day for day in sessions if day.weekday() < 5][-64:]
 
-    def fred(rows: list) -> dict:
-        return {"observations": [{"date": str(day), "value": str(value)} for day, value in rows]}
-
     return {
         "h41": h41,
         "h6": h6,
@@ -308,17 +292,6 @@ def macro() -> dict:
                 ]
             },
         },
-        "fred": {
-            "DFEDTARL": fred([("2026-12-22", 3.75)] * 2),
-            "DFEDTARU": fred([("2026-12-22", 4.0)] * 2),
-            "EFFR": fred([("2026-12-22", "."), ("2026-12-21", 3.89)]),
-            "M2SL": fred(list(zip(months, money))[:2:-1]),
-            "CPIAUCSL": fred([(month, prices.get(month, ".")) for month in reversed(months)]),
-            "DGS10": fred(yields),
-            "WALCL": fred([(week, assets), (before, assets - assets_change)]),
-            "WTREGEN": fred([(week, cash), (before, cash - cash_change)]),
-            "RRPONTSYD": fred([(day, amount / 1e9) for day, amount in parked]),
-        },
         # Not answers: a dollar series and the stored closes, oldest first.
         "dollar": [[str(day), value] for day, value in zip(sessions, dollar)],
         "closes": [
@@ -329,21 +302,16 @@ def macro() -> dict:
 
 
 def news() -> dict:
-    """A feed with more entries than are kept, and what the model says of each."""
+    """The headlines of a run, newest first, and what the model says of each."""
     published = datetime(2026, 12, 22, 14, 50, 11, tzinfo=timezone.utc)
-    entries, scores = [], []
-    for index in range(23):
-        title = f"Bitcoin headline {index}: up {random.randint(1, 9)}% in “thin” trading – S&P flat"
-        link = f"https://news.example/{index}?utm_source=rss_feed&utm_medium=rss"
-        if index % 2:
-            title = f"<![CDATA[{title}]]>"
-        else:
-            title = title.replace("S&P", "stocks")
-        entries.append(
-            f"<item>\n<title>{title}</title>\n"
-            f"<pubDate>{published:%a, %d %b %Y %H:%M:%S} +0000</pubDate>\n"
-            f"<link><![CDATA[{link}]]></link>\n"
-            "<description><![CDATA[<p>Never stored.</p>]]></description>\n</item>"
+    articles, scores = [], []
+    for index in range(20):
+        articles.append(
+            {
+                "title": f"Bitcoin headline {index}: up {random.randint(1, 9)}% – S&P flat",
+                "url": f"https://news.example/{index}",
+                "published_at": f"{published:%Y-%m-%dT%H:%M:%S}.000Z",
+            }
         )
         published -= timedelta(seconds=random.randint(600, 30_000))
         sentiment = random.choice(["bullish", "bearish", "neutral"])
@@ -358,9 +326,7 @@ def news() -> dict:
                 "summary": f"What happened, {index}.",
             }
         )
-    channel = "<title>News</title><link>https://news.example</link>"
-    feed = f'<?xml version="1.0"?><rss><channel>{channel}{"".join(entries)}</channel></rss>'
-    return {"feed": feed, "scores": scores[:20]}
+    return {"articles": articles, "scores": scores}
 
 
 def tool_answer(answer: dict) -> str:
@@ -376,19 +342,12 @@ def minute(opened: datetime, price: float) -> list:
 
 
 def institutional() -> dict:
-    """What the old collector reads and, with the same flows, what the new one does."""
+    """Balances and flows, the open and the finished session, and 27 markets."""
     funds = {
         "IBIT": 698_460.8496, "FBTC": 168_861.3, "GBTC": 115_971.4, "BTC": 61_820.7,
         "BITB": 33_572.1, "ARKB": 27_095.8, "HODL": 14_024.2, "MSBT": 0,
         "BRRR": 5_810.9, "EZBC": 5_399.0, "BTCO": 4_950.4, "BTCW": 2_027.3,
     }  # fmt: skip
-    copied = {**funds, "IBIT": 700_745.6}
-    rows = "".join(
-        f'<tr><td data-title="Symbol">{fund}:NYSE</td><!-- <a>News</a></td> -->'
-        f'<td class="x" data-title="BTC">{held:,.1f}</td>'
-        f'<td data-title="Value">${held * 44_000:,.0f}</td></tr>\n'
-        for fund, held in copied.items()
-    )
     flows = {fund: round(random.uniform(-9e7, 9e7), 2) for fund in funds}
     flows |= {"HODL": 0, "BTCW": None}
     reported = [
@@ -410,28 +369,6 @@ def institutional() -> dict:
         }
 
     return {
-        "blackrock": 'iShares Bitcoin Trust ETF\nFund Holdings as of,"Dec 21, 2026"\n\n'
-        "Ticker,Name,Market Value,Weight (%),Units,Market Currency\n"
-        '"BTC","BITCOIN","31,564,249,021.69","100.00","698,460.84960","BTC"\n',
-        "bitwise": "<a>Holdings</a><h2>Holdings</h2><p>Data as of:</p><p>12/22/2026</p>"
-        "<th>Name<i>Sort</i></th><i>Sort</i><th>Ticker<i>Sort</i></th>"
-        "<th>Asset in Trust<i>Sort</i></th><th>Market Value<i>Sort</i></th>"
-        "<td>BITCOIN</td><td>BTC</td><td>32,596.36</td><td>$1,503,002,453.36</td>",
-        "bitbo": '<th data-title="BTC"># of BTC</th>'
-        f'<td data-title="BTC">{sum(copied.values()):,.1f}</td>'
-        '<td class="td-last-updated" data-title="Last Updated">\n December 22, 2026 </td>'
-        f'<th data-title="Symbol">Symbol:Exchange</th><th data-title="BTC"># of BTC</th>{rows}',
-        "tftc": {
-            "days": [
-                {
-                    "date": "2026-12-21",
-                    "netFlowUsd": round(sum(flow or 0 for flow in flows.values()), 2),
-                    "btcCloseUsd": 44_672,
-                    "perEtfUsd": flows,
-                },
-                {"date": "2026-12-22", "netFlowUsd": None, "btcCloseUsd": 46_984},
-            ]
-        },
         "flows": tool_answer(
             {
                 "days": [
@@ -482,9 +419,36 @@ def institutional() -> dict:
         },
         # Not an answer: the funds of the last item stored.
         "stored": [
-            held("FBTC", 168_990, "fidelity_research_quote"),
-            held("MSBT", 11_709, "bitbo_etf_tracker"),
+            held("FBTC", 168_990, "cryptoetf_reported"),
+            held("MSBT", 11_709, "cryptoetf_reported"),
         ],
+    }
+
+
+def prediction() -> dict:
+    target = {
+        "target_price_usd": 78_500,
+        "low_bound_usd": 71_000.5,
+        "high_bound_usd": 84_000,
+        "confidence": 0.62,
+        "direction": "bullish",
+    }
+    return {
+        # Not an answer of a source but of the model.
+        "answer": {
+            "price_targets": [{"timeframe_days": days, **target} for days in (7, 30, 90)],
+            "rationale": "Made up.",
+            "key_signals": [
+                "ETF outflows in the latest session",
+                "ETF inflows in the latest session",
+                "Exchange inflows of 879 BTC",
+                "Exchange outflows of 879 BTC",
+                "Negative funding rate",
+                "Weekly ETF outflows",
+                "MVRV between 1.3 and 1.6",
+            ],
+            "risks": ["Funding rate turns negative"],
+        }
     }
 
 
@@ -495,6 +459,7 @@ for name, answers in (
     ("macro", macro()),
     ("news", news()),
     ("institutional", institutional()),
+    ("prediction", prediction()),
 ):
     path = Path(__file__).with_name(f"{name}.json")
     path.write_text(json.dumps(answers, separators=(",", ":")) + "\n")

@@ -12,13 +12,15 @@ use reqwest::Client;
 use zip::ZipArchive;
 
 use crate::html::unescape;
-use crate::{SourceError, page};
+use crate::{SourceError, body, page};
 
 const FILES: &str = "https://data.gdeltproject.org/gdeltv2";
 /// A file has up to 9 MB, 26 once unpacked.
 const TIMEOUT: Duration = Duration::from_secs(30);
 const LARGEST: usize = 200 * 1024 * 1024;
 const LONGEST_LINE: u64 = 8 * 1024 * 1024;
+/// In bytes, entities included. It goes to a model and to a page.
+const LONGEST_TITLE: usize = 500;
 const STAMP: &str = "%Y%m%d%H%M%S";
 const EVERY: SignedDuration = SignedDuration::from_mins(15);
 /// It also finds old articles for the first time.
@@ -73,7 +75,8 @@ pub fn articles(mut file: impl BufRead) -> Result<Vec<Article>, SourceError> {
 
 fn article(seen: &str, site: &str, url: &str, extras: &str) -> Option<Article> {
     let publisher = outlet(site)?;
-    let title = in_one_line(&unescape(element(extras, "PAGE_TITLE")?));
+    let title = element(extras, "PAGE_TITLE").filter(|title| title.len() <= LONGEST_TITLE)?;
+    let title = in_one_line(&unescape(title));
     let title = without_name(&title, publisher);
     if !is_about_bitcoin(&title) || !(url.starts_with("https://") || url.starts_with("http://")) {
         return None;
@@ -154,15 +157,8 @@ pub async fn fetch(client: &Client) -> Result<Vec<Article>, SourceError> {
 
 async fn made_at(client: &Client, made: Timestamp) -> Result<Vec<Article>, SourceError> {
     let stamp = made.strftime(STAMP);
-    let archive = client
-        .get(format!("{FILES}/{stamp}.gkg.csv.zip"))
-        .timeout(TIMEOUT)
-        .send()
-        .await?
-        .error_for_status()?
-        .bytes()
-        .await?;
-    unpacked(&archive)
+    let request = client.get(format!("{FILES}/{stamp}.gkg.csv.zip"));
+    unpacked(&body(request.timeout(TIMEOUT)).await?)
 }
 
 #[cfg(test)]
@@ -227,6 +223,7 @@ mod tests {
             titled("Ether rises"),
             titled("Bitcoinist looks back"),
             titled(""),
+            titled(&"Bitcoin ".repeat(63)),
             line("cnbc.com", "https://www.cnbc.com/a", ""),
             line("cointelegraph.com", "https://cointelegraph.com/a", extras),
             line("cnbc.com", "javascript:alert(1)", extras),

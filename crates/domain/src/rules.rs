@@ -25,8 +25,15 @@ fn falling(value: f64, bullish: f64, bearish: f64) -> Verdict {
     }
 }
 
-pub fn etf_flow(btc: f64) -> Verdict {
-    rising(btc, 0.0, 0.0)
+/// The size of a week that says something. A tenth of the weeks measured, in the
+/// ETFs and in the exchanges, stay inside it.
+const WEEK_OF_FLOW_BTC: f64 = 2_000.0;
+const DAY_OF_FLOW_BTC: f64 = 1_000.0;
+const DAY_OF_DELTA_BTC: f64 = 500.0;
+const FUNDINGS_A_YEAR: f64 = 3.0 * 365.0;
+
+pub fn etf_flow_7d(btc: f64) -> Verdict {
+    rising(btc, -WEEK_OF_FLOW_BTC, WEEK_OF_FLOW_BTC)
 }
 
 /// It fires on 21% of the last 509 sessions of our index. A cut-off of 0.2% fired
@@ -40,8 +47,12 @@ pub fn mvrv(ratio: f64) -> Verdict {
 }
 
 /// Coins leaving exchanges are coins not for sale.
-pub fn exchange_netflow(btc: f64) -> Verdict {
-    falling(btc, 0.0, 0.0)
+pub fn exchange_netflow_7d(btc: f64) -> Verdict {
+    falling(btc, -WEEK_OF_FLOW_BTC, WEEK_OF_FLOW_BTC)
+}
+
+pub fn exchange_netflow_1d(btc: f64) -> Verdict {
+    falling(btc, -DAY_OF_FLOW_BTC, DAY_OF_FLOW_BTC)
 }
 
 pub fn fed_liquidity(pct: f64) -> Verdict {
@@ -57,8 +68,9 @@ pub fn funding_rate(pct: f64) -> Verdict {
     falling(pct, -0.01, 0.05)
 }
 
+/// The same rate, so the same verdict.
 pub fn funding_annualised(pct: f64) -> Verdict {
-    falling(pct, 0.0, 20.0)
+    funding_rate(pct / FUNDINGS_A_YEAR)
 }
 
 pub fn ten_year_yield(pct: f64) -> Verdict {
@@ -67,20 +79,6 @@ pub fn ten_year_yield(pct: f64) -> Verdict {
 
 pub fn inflation(pct: f64) -> Verdict {
     falling(pct, 2.5, 4.0)
-}
-
-pub fn dollar_correlation(coefficient: f64) -> Verdict {
-    falling(coefficient, -0.5, 0.0)
-}
-
-pub fn implied_volatility(points: f64) -> Verdict {
-    if points > 80.0 {
-        Bearish
-    } else if points > 60.0 {
-        Neutral
-    } else {
-        Bullish
-    }
 }
 
 /// Calls dearer than puts, in points of volatility.
@@ -107,7 +105,7 @@ pub fn rsi(value: f64) -> Verdict {
 }
 
 pub fn volume_delta(btc: f64) -> Verdict {
-    rising(btc, 0.0, 0.0)
+    rising(btc, -DAY_OF_DELTA_BTC, DAY_OF_DELTA_BTC)
 }
 
 /// The signal is the short average crossing above twice the long one. It marks
@@ -173,8 +171,6 @@ mod tests {
         assert_eq!(m2_growth(-0.1), Bearish);
         assert_eq!(funding_rate(0.05), Neutral);
         assert_eq!(funding_rate(-0.011), Bullish);
-        assert_eq!(implied_volatility(60.0), Bullish);
-        assert_eq!(implied_volatility(80.0), Neutral);
         assert_eq!(liquidations(200_000_000.0), Neutral);
     }
 
@@ -187,9 +183,25 @@ mod tests {
     }
 
     #[test]
-    fn no_flow_is_neutral() {
-        assert_eq!(etf_flow(0.0), Neutral);
-        assert_eq!(exchange_netflow(0.0), Neutral);
+    fn a_flow_near_zero_is_neutral() {
+        for (flow, week_of_etfs, week_of_exchanges, day) in [
+            (-3.0, Neutral, Neutral, Neutral),
+            (-1_500.0, Neutral, Neutral, Bullish),
+            (-2_000.0, Neutral, Neutral, Bullish),
+            (-2_001.0, Bearish, Bullish, Bullish),
+            (2_001.0, Bullish, Bearish, Bearish),
+        ] {
+            assert_eq!(etf_flow_7d(flow), week_of_etfs, "{flow}");
+            assert_eq!(exchange_netflow_7d(flow), week_of_exchanges, "{flow}");
+            assert_eq!(exchange_netflow_1d(flow), day, "{flow}");
+        }
+    }
+
+    #[test]
+    fn a_funding_rate_reads_the_same_by_the_year() {
+        for rate in [-0.02, -0.005, 0.025, 0.06] {
+            assert_eq!(funding_rate(rate), funding_annualised(rate * 3.0 * 365.0));
+        }
     }
 
     #[test]

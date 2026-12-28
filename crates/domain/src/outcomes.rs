@@ -19,6 +19,9 @@ pub struct HorizonRecord {
     pub days: u32,
     pub predictions: usize,
     pub settled: usize,
+    /// How many of those settled do not overlap. A forecast of 90 days made every
+    /// day is mostly the one of the day before.
+    pub independent: usize,
     /// Null while no directional call has been settled.
     pub direction: Option<DirectionRecord>,
     /// Null while nothing has been settled.
@@ -29,9 +32,11 @@ pub struct HorizonRecord {
 pub struct DirectionRecord {
     pub calls: usize,
     pub right_pct: f64,
-    /// Always saying `baseline_call` over the same days.
+    /// Always saying `baseline_call` over the same days: the way the price went
+    /// most often, which is known only afterwards. It is a high bar on purpose.
     pub baseline_pct: f64,
     pub baseline_call: Verdict,
+    /// Never true with fewer than 30 calls.
     pub beats_baseline: bool,
 }
 
@@ -45,7 +50,10 @@ pub struct RangeRecord {
     pub no_change_miss_pct: f64,
 }
 
+const CALLS_NEEDED: usize = 30;
+
 struct Settled<'a> {
+    day: Date,
     target: &'a PriceTarget,
     baseline: f64,
     close: f64,
@@ -103,6 +111,7 @@ pub fn record(
         let due = day.checked_add(i64::from(days).days()).ok();
         if let Some(close) = due.and_then(|due| closes.get(&due)) {
             settled.push(Settled {
+                day,
                 target,
                 baseline,
                 close: *close,
@@ -114,9 +123,23 @@ pub fn record(
         days,
         predictions: made,
         settled: settled.len(),
+        independent: independent(&settled, days),
         direction: direction_record(&settled),
         range: range_record(&settled),
     }
+}
+
+/// Oldest first, taking each one that starts once the last one taken has ended.
+fn independent(settled: &[Settled<'_>], days: u32) -> usize {
+    let mut free_from: Option<Date> = None;
+    let mut count = 0;
+    for outcome in settled {
+        if free_from.is_none_or(|from| outcome.day >= from) {
+            count += 1;
+            free_from = outcome.day.checked_add(i64::from(days).days()).ok();
+        }
+    }
+    count
 }
 
 fn direction_record(settled: &[Settled<'_>]) -> Option<DirectionRecord> {
@@ -151,7 +174,7 @@ fn direction_record(settled: &[Settled<'_>]) -> Option<DirectionRecord> {
         } else {
             Verdict::Bearish
         },
-        beats_baseline: hits > baseline_hits,
+        beats_baseline: calls.len() >= CALLS_NEEDED && hits > baseline_hits,
     })
 }
 
@@ -238,6 +261,41 @@ mod tests {
         let direction = result.direction.unwrap();
         assert_eq!(direction.baseline_call, Verdict::Bullish);
         assert!(!direction.beats_baseline);
+    }
+
+    /// Up and down by turns, and right every time: the baseline is right on half.
+    fn always_right(count: i64) -> HorizonRecord {
+        let first: Date = "2026-01-01".parse().unwrap();
+        let on = |offset: i64| first.checked_add(offset.days()).unwrap().to_string();
+        let predictions: Vec<_> = (0..count)
+            .map(|day| {
+                let direction = if day % 2 == 0 {
+                    Direction::Bullish
+                } else {
+                    Direction::Bearish
+                };
+                made(&format!("{}T14:30:00Z", on(day)), direction)
+            })
+            .collect();
+        let closes: Vec<_> = (0..count)
+            .map(|day| (on(day + 7), if day % 2 == 0 { 110.0 } else { 90.0 }))
+            .collect();
+        record(&predictions, &closes, 7)
+    }
+
+    #[test]
+    fn a_few_calls_beat_nothing() {
+        let few = always_right(29).direction.unwrap();
+        assert_eq!(few.right_pct, 100.0);
+        assert!(!few.beats_baseline);
+        assert!(always_right(30).direction.unwrap().beats_baseline);
+    }
+
+    #[test]
+    fn forecasts_that_overlap_count_once() {
+        assert_eq!(always_right(7).independent, 1);
+        assert_eq!(always_right(8).independent, 2);
+        assert_eq!(always_right(30).independent, 5);
     }
 
     #[test]

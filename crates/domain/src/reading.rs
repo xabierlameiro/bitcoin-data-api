@@ -1,9 +1,11 @@
 //! A reading is measured, stands in for something else, or is missing.
 //! A missing one has no value and no verdict, so it cannot pass for neutral.
 
+use jiff::Timestamp;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::freshness::MaxAge;
 use crate::source::SourceId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -46,6 +48,8 @@ pub enum MissingReason {
     SourceUnavailable,
     /// The source answered with a figure that cannot be true.
     ImplausibleSource,
+    /// The last one stored is too old to pass for the current one.
+    Stale,
     /// The calculation needs a longer series than there is.
     InsufficientHistory,
 }
@@ -99,6 +103,13 @@ impl Reading {
             Self::Proxy { .. } | Self::Unavailable { .. } => None,
         }
     }
+
+    pub fn missing(&self) -> Option<MissingReason> {
+        match self {
+            Self::Unavailable { reason, .. } => Some(*reason),
+            Self::Measured { .. } | Self::Proxy { .. } => None,
+        }
+    }
 }
 
 /// Where a group of readings comes from: its date, its source, and why a value
@@ -142,6 +153,18 @@ impl Origin<'_> {
         }
     }
 
+    /// Loses its date, and with it its figures, once it is too old.
+    pub fn within(self, limit: MaxAge, now: Timestamp) -> Self {
+        match self.observed_at {
+            Some(at) if !limit.allows(at, now) => Self {
+                observed_at: None,
+                missing: MissingReason::Stale,
+                ..self
+            },
+            _ => self,
+        }
+    }
+
     pub fn because(self, missing: MissingReason) -> Self {
         Self { missing, ..self }
     }
@@ -165,7 +188,7 @@ mod tests {
 
     const ORIGIN: Origin<'_> = Origin {
         observed_at: Some("2026-12-18"),
-        source: SourceId::Tftc,
+        source: SourceId::Cryptoetf,
         missing: MissingReason::NotCollected,
     };
 
@@ -176,8 +199,22 @@ mod tests {
         assert_eq!(reading.verdict(), None);
         assert_eq!(
             serde_json::to_value(&reading).unwrap(),
-            serde_json::json!({"status": "unavailable", "reason": "not_collected", "source": "tftc"})
+            serde_json::json!({"status": "unavailable", "reason": "not_collected", "source": "cryptoetf"})
         );
+    }
+
+    #[test]
+    fn an_old_value_is_missing_and_says_why() {
+        let on = |day: &str| format!("{day}T12:00:00Z").parse().unwrap();
+        let reading = |now| {
+            ORIGIN
+                .within(MaxAge::Days(3), now)
+                .judged(Some(1.0), Unit::Btc, Some(Verdict::Bullish))
+        };
+        assert_eq!(reading(on("2026-12-21")).verdict(), Some(Verdict::Bullish));
+        let old = reading(on("2026-12-22"));
+        assert_eq!((old.value(), old.verdict()), (None, None));
+        assert_eq!(old.missing(), Some(MissingReason::Stale));
     }
 
     #[test]

@@ -1,4 +1,5 @@
-//! Consumer prices, all items, seasonally adjusted.
+//! Consumer prices, all items. Not seasonally adjusted: it is the series the
+//! yearly inflation is quoted from.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +13,7 @@ use serde::Deserialize;
 use crate::{SourceError, answer};
 
 const BASE_URL: &str = "https://api.bls.gov/publicAPI";
-const SERIES: &str = "CUSR0000SA0";
+const SERIES: &str = "CUUR0000SA0";
 
 #[derive(Debug, Deserialize)]
 pub struct Answer {

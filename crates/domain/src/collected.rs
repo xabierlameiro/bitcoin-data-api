@@ -15,6 +15,13 @@ pub const BITCOIN: &str = "BTCUSD";
 pub const ECONOMY: &str = "COMPOSITE";
 /// The only partition of the institutional table.
 pub const FUNDS: &str = "ETF_AGGREGATE";
+/// The only partition of the on-chain table.
+pub const NETWORK: &str = "MEMPOOL";
+/// The two partitions of the options table.
+pub const FUNDING: &str = "binance";
+pub const OPTIONS: &str = "binance_options";
+/// The only partition of the predictions table.
+pub const FORECASTS: &str = "PREDICTION";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PriceSnapshot {
@@ -186,8 +193,8 @@ pub struct OnchainSnapshot {
     pub difficulty: Option<f64>,
     pub difficulty_retarget_pct: Option<f64>,
     pub block_height: Option<u64>,
-    pub hash_ribbon_ema_30: Option<f64>,
-    pub hash_ribbon_ema_60: Option<f64>,
+    pub hash_ribbon_sma_30: Option<f64>,
+    pub hash_ribbon_sma_60: Option<f64>,
     pub hash_ribbon_signal: Option<Verdict>,
     pub puell_multiple: Option<f64>,
     pub mvrv: Option<f64>,
