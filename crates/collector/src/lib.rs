@@ -18,7 +18,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use store::{Dynamo, Table, WriteError};
+use store::{Store, Table, WriteError};
 
 /// How long a snapshot is kept.
 const SNAPSHOT_DAYS: i64 = 90;
@@ -112,7 +112,7 @@ impl Report {
     /// One after the other, and each source once in the report. One that fails
     /// ends those of its source: a hole in the middle would not be filled by the
     /// next run.
-    pub async fn write_all(&mut self, store: &Dynamo, items: &[(&'static str, Item)]) {
+    pub async fn write_all(&mut self, store: &Store, items: &[(&'static str, Item)]) {
         for of_a_source in items.chunk_by(|one, other| one.0 == other.0) {
             let name = of_a_source.first().map_or("", |(name, _)| name);
             let mut result = Ok(());
@@ -128,7 +128,7 @@ impl Report {
         }
     }
 
-    pub async fn write(&mut self, store: &Dynamo, name: &'static str, item: &Item) {
+    pub async fn write(&mut self, store: &Store, name: &'static str, item: &Item) {
         let result: Result<(), WriteError> = store.put(item.table, &item.body, item.expires).await;
         match result {
             Ok(()) => self.written.push(name),

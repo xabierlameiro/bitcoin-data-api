@@ -5,7 +5,7 @@ use axum::body::Bytes;
 use domain::snapshot::{self, Background, Inputs, Loaded, Snapshot};
 use domain::stored::FearAndGreed;
 use jiff::{SignedDuration, Timestamp};
-use store::{Dynamo, Fixture, Store};
+use store::{Fixture, Store};
 use tokio::sync::Mutex;
 
 use crate::fear_and_greed;
@@ -64,8 +64,8 @@ pub struct Service {
 }
 
 impl Service {
-    pub fn new(store: Dynamo, http: reqwest::Client) -> Self {
-        Self::with(Store::Dynamo(store), Some(http), Clock::Running)
+    pub fn new(store: Store, http: reqwest::Client) -> Self {
+        Self::with(store, Some(http), Clock::Running)
     }
 
     /// As if it were always that moment, and without the network.
@@ -155,8 +155,8 @@ impl Service {
             (Store::Fixture(fixture), _) => fixture
                 .fear_and_greed()
                 .map_or(Loaded::Failed, Loaded::Found),
-            (Store::Dynamo(_), Some(client)) => fear_and_greed::fetch(client).await,
-            (Store::Dynamo(_), None) => Loaded::Failed,
+            (_, Some(client)) => fear_and_greed::fetch(client).await,
+            (_, None) => Loaded::Failed,
         };
         let age = if read.has_failed() {
             RETRY_AGE

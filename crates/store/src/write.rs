@@ -1,7 +1,7 @@
 use aws_sdk_dynamodb::error::DisplayErrorContext;
 use aws_sdk_dynamodb::types::AttributeValue;
 use jiff::{SignedDuration, Timestamp};
-use serde::Serialize;
+use serde_json::Value;
 use thiserror::Error;
 
 use crate::{Dynamo, Table};
@@ -16,6 +16,10 @@ pub enum WriteError {
     Put(String),
     #[error("the item could not be encoded: {0}")]
     Encode(#[from] serde_dynamo::Error),
+    #[error("the item has no {0}")]
+    Key(&'static str),
+    #[error("a fixture is not written")]
+    ReadOnly,
 }
 
 pub fn expires_in_days(now: Timestamp, days: i64) -> i64 {
@@ -23,11 +27,10 @@ pub fn expires_in_days(now: Timestamp, days: i64) -> i64 {
 }
 
 impl Dynamo {
-    /// Replaces the item with the same key, if there is one.
-    pub async fn put(
+    pub(crate) async fn put(
         &self,
         table: Table,
-        item: &impl Serialize,
+        item: &Value,
         expires: Option<i64>,
     ) -> Result<(), WriteError> {
         let mut item: std::collections::HashMap<String, AttributeValue> =
@@ -48,6 +51,8 @@ impl Dynamo {
 
 #[cfg(test)]
 mod tests {
+    use serde::Serialize;
+
     use super::*;
 
     #[test]

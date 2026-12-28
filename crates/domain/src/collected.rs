@@ -238,6 +238,21 @@ pub struct OptionsSnapshot {
     pub source: &'static str,
 }
 
+/// A day of the history that no snapshot has, written when its source gives it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct OnchainDay {
+    pub metric: &'static str,
+    /// The end of that day.
+    pub timestamp: String,
+    pub source: &'static str,
+    pub coinmetrics_as_of: String,
+    pub coinmetrics_status: CoinmetricsStatus,
+    pub mvrv: f64,
+    pub exchange_netflow_24h_btc: Option<f64>,
+    pub exchange_flow_status: ExchangeFlowStatus,
+    pub exchange_reserve_btc: f64,
+}
+
 /// The liquidations of a day, in dollars.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Liquidations {

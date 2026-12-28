@@ -2,6 +2,7 @@
 //!
 //! - `api` serves DynamoDB with your AWS credentials, and asks for the token in
 //!   `API_TOKEN`.
+//! - `api --database FILE` serves the SQLite file of a collector, with that token.
 //! - `api --fixture FILE` serves a file. No AWS account needed.
 
 use std::path::PathBuf;
@@ -9,7 +10,7 @@ use std::path::PathBuf;
 use api::service::Service;
 use api::{Token, fear_and_greed, router};
 use lambda_http::tracing::init_default_subscriber;
-use store::{Dynamo, Fixture};
+use store::{Dynamo, Fixture, Sqlite, Store};
 use thiserror::Error;
 
 const LOCAL_ADDRESS: &str = "127.0.0.1:8787";
@@ -28,7 +29,7 @@ enum StartError {
     Address(std::io::Error),
     #[error("the fixture has no price")]
     NoMoment,
-    #[error("usage: api [--fixture FILE]")]
+    #[error("usage: api [--database FILE | --fixture FILE]")]
     Usage,
 }
 
@@ -51,11 +52,18 @@ async fn token_from_secret(config: &aws_config::SdkConfig) -> Result<Token, Star
     Token::new(token).ok_or(StartError::WeakToken)
 }
 
-fn fixture_argument() -> Result<Option<PathBuf>, StartError> {
+enum Origin {
+    Tables,
+    Database(PathBuf),
+    Fixture(PathBuf),
+}
+
+fn origin() -> Result<Origin, StartError> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments.as_slice() {
-        [] => Ok(None),
-        [flag, path] if flag == "--fixture" => Ok(Some(path.into())),
+        [] => Ok(Origin::Tables),
+        [flag, path] if flag == "--database" => Ok(Origin::Database(path.into())),
+        [flag, path] if flag == "--fixture" => Ok(Origin::Fixture(path.into())),
         _ => Err(StartError::Usage),
     }
 }
@@ -72,17 +80,27 @@ async fn main() -> Result<(), lambda_http::Error> {
 }
 
 async fn run() -> Result<(), lambda_http::Error> {
-    if let Some(path) = fixture_argument()? {
-        let fixture = Fixture::open(&path)?;
-        let moment = fixture.moment().ok_or(StartError::NoMoment)?;
-        return serve_locally(Service::at(fixture, moment), LOCAL_TOKEN.to_owned()).await;
+    match origin()? {
+        Origin::Tables => serve_tables().await,
+        Origin::Database(path) => {
+            let token = variable("API_TOKEN")?;
+            let store = Store::Sqlite(Sqlite::open(&path)?);
+            serve_locally(Service::new(store, fear_and_greed::client()?), token).await
+        }
+        Origin::Fixture(path) => {
+            let fixture = Fixture::open(&path)?;
+            let moment = fixture.moment().ok_or(StartError::NoMoment)?;
+            serve_locally(Service::at(fixture, moment), LOCAL_TOKEN.to_owned()).await
+        }
     }
+}
 
+async fn serve_tables() -> Result<(), lambda_http::Error> {
     let is_local = std::env::var_os("AWS_LAMBDA_RUNTIME_API").is_none();
     // Before anything is read.
     let local_token = is_local.then(|| variable("API_TOKEN")).transpose()?;
     let config = aws_config::load_from_env().await;
-    let store = Dynamo::new(&config, variable("DYNAMODB_TABLE_PREFIX")?);
+    let store = Store::Dynamo(Dynamo::new(&config, variable("DYNAMODB_TABLE_PREFIX")?));
     let service = Service::new(store, fear_and_greed::client()?);
     if let Some(token) = local_token {
         return serve_locally(service, token).await;

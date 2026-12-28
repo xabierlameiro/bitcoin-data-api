@@ -86,6 +86,17 @@ need closes of consecutive days.
 - **WHEN** there is no close of a day in the last 111
 - **THEN** the 111-day average SHALL be unavailable
 
+### Requirement: An outage does not leave a hole
+
+What a source still gives of the days that were not collected SHALL be stored when
+it answers again, each day under its own date: the daily closes, the MVRV and the
+exchange flows. A day already stored SHALL stay as it is.
+
+#### Scenario: Two days without collectors
+
+- **WHEN** nothing ran on 19 and 20 December and Coin Metrics has both days
+- **THEN** the next run SHALL store the MVRV of the 19th and of the 20th
+
 ### Requirement: An indicator follows its definition
 
 An indicator with a known name SHALL be worked out as published: RSI with

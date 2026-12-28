@@ -4,6 +4,8 @@ use std::collections::HashMap;
 
 use thiserror::Error;
 
+const NAMES: [&str; 3] = ["COINALYZE_API_KEY", "BLS_API_KEY", "COINGECKO_API_KEY"];
+
 #[derive(Debug, Error)]
 pub enum KeysError {
     #[error("the keys could not be read from Secrets Manager: {0}")]
@@ -22,6 +24,12 @@ impl Keys {
         serde_json::from_str(secret)
             .map(Self)
             .map_err(|_| KeysError::Shape)
+    }
+
+    /// Those that are set, for a collector without AWS.
+    pub fn from_environment() -> Self {
+        let set = |name: &str| Some((name.to_owned(), std::env::var(name).ok()?));
+        Self(NAMES.into_iter().filter_map(set).collect())
     }
 
     pub async fn load(config: &aws_config::SdkConfig, secret_id: &str) -> Result<Self, KeysError> {

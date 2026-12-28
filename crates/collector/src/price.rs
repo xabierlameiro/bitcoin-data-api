@@ -6,7 +6,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use reqwest::Client;
 use sources::{SourceError, binance, coingecko};
-use store::{Dynamo, Table, expires_in_days};
+use store::{Store, Table, expires_in_days};
 
 use crate::keys::Keys;
 use crate::{Item, Report, SNAPSHOT_DAYS};
@@ -71,11 +71,7 @@ pub fn items(
     Ok(items)
 }
 
-pub async fn run(
-    client: &Client,
-    keys: &Keys,
-    store: &Dynamo,
-) -> Result<Report, serde_json::Error> {
+pub async fn run(client: &Client, keys: &Keys, store: &Store) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
     // When it cannot be read none is written: a newer one would hide those missing.

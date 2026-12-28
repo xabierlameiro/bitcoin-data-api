@@ -1,8 +1,12 @@
-//! Runs on Lambda, or once on this machine with `collector price`, `onchain`,
-//! `options`, `macro`, `news` or `institutional`, which prints the items and
-//! stores nothing. `collector prediction` prints what the model would be asked.
+//! Runs on Lambda, or on this machine:
+//!
+//! - `collector --database FILE price onchain` stores those domains in a SQLite
+//!   file. Only the prediction and the classes of the headlines need AWS.
+//! - `collector price` prints the items and stores nothing. `collector prediction`
+//!   prints what the model would be asked, from DynamoDB.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Arc;
 
 use collector::bedrock::Model;
@@ -19,14 +23,16 @@ use lambda_runtime::{
     Error, LambdaEvent, service_fn,
     tracing::{init_default_subscriber, init_default_subscriber_with_writer},
 };
-use store::Dynamo;
+use store::{Dynamo, Sqlite, Store};
 use thiserror::Error as ThisError;
 
 #[derive(Debug, ThisError)]
 enum StartError {
     #[error("{0} is not set")]
     MissingVariable(&'static str),
-    #[error("usage: collector price|onchain|options|macro|news|institutional|prediction")]
+    #[error(
+        "usage: collector [--database FILE] price|onchain|options|macro|news|institutional|prediction"
+    )]
     Usage,
 }
 
@@ -38,9 +44,9 @@ struct NothingStored(Vec<&'static str>);
 struct Collector {
     client: reqwest::Client,
     keys: Keys,
-    store: Dynamo,
-    classifier: Classifier,
-    predictor: Model,
+    store: Store,
+    classifier: Option<Classifier>,
+    predictor: Option<Model>,
 }
 
 impl Collector {
@@ -50,11 +56,14 @@ impl Collector {
             Domain::Onchain => onchain::run(&self.client, &self.keys, &self.store).await?,
             Domain::Options => options::run(&self.client, &self.store).await?,
             Domain::Macro => economy::run(&self.client, &self.keys, &self.store).await?,
-            Domain::News => news::run(&self.client, &self.classifier, &self.store).await?,
+            Domain::News => news::run(&self.client, self.classifier.as_ref(), &self.store).await?,
             Domain::Institutional => {
                 institutional::run(&self.client, &self.keys, &self.store).await?
             }
-            Domain::Prediction => prediction::run(&self.predictor, &self.store).await?,
+            Domain::Prediction => {
+                let model = self.predictor.as_ref().ok_or(StartError::Usage)?;
+                prediction::run(model, &self.store).await?
+            }
         };
         if report.is_lost() {
             return Err(NothingStored(report.failed).into());
@@ -74,7 +83,14 @@ async fn main() -> Result<(), Error> {
         // The items go to the standard output, so the log cannot.
         init_default_subscriber_with_writer(std::io::stderr);
         let client = sources::client()?;
-        return match print_once(&client).await {
+        let arguments: Vec<String> = std::env::args().skip(1).collect();
+        let result = match arguments.as_slice() {
+            [flag, file, domains @ ..] if flag == "--database" => {
+                store_once(client, file.as_ref(), domains).await
+            }
+            _ => print_once(&client, &arguments).await,
+        };
+        return match result {
             Err(error) if error.is::<StartError>() || error.is::<PredictError>() => {
                 eprintln!("{error}");
                 std::process::exit(1);
@@ -90,9 +106,9 @@ async fn main() -> Result<(), Error> {
     let collector = Arc::new(Collector {
         client,
         keys: Keys::load(&config, &variable("API_KEYS_SECRET_ID")?).await?,
-        store: Dynamo::new(&config, tables),
-        classifier: Classifier::new(&config, variable("NEWS_MODEL_ID")?),
-        predictor: prediction::model(&config, std::env::var("PREDICTION_MODEL_ID").ok()),
+        store: Store::Dynamo(Dynamo::new(&config, tables)),
+        classifier: Some(Classifier::new(&config, variable("NEWS_MODEL_ID")?)),
+        predictor: Some(predictor(&config)),
     });
     lambda_runtime::run(service_fn(move |event: LambdaEvent<Request>| {
         let collector = Arc::clone(&collector);
@@ -101,13 +117,52 @@ async fn main() -> Result<(), Error> {
     .await
 }
 
+fn predictor(config: &aws_config::SdkConfig) -> Model {
+    prediction::model(config, std::env::var("PREDICTION_MODEL_ID").ok())
+}
+
+/// One domain after the other. One that fails does not stop the rest.
+async fn store_once(client: reqwest::Client, file: &Path, domains: &[String]) -> Result<(), Error> {
+    let domains = domains
+        .iter()
+        .map(|domain| serde_json::from_value(domain.as_str().into()))
+        .collect::<Result<Vec<Domain>, _>>()
+        .map_err(|_| StartError::Usage)?;
+    if domains.is_empty() {
+        return Err(StartError::Usage.into());
+    }
+    let news_model = std::env::var("NEWS_MODEL_ID").ok();
+    let config = if news_model.is_some() || domains.contains(&Domain::Prediction) {
+        Some(aws_config::load_from_env().await)
+    } else {
+        None
+    };
+    let collector = Collector {
+        client,
+        keys: Keys::from_environment(),
+        store: Store::Sqlite(Sqlite::open(file)?),
+        classifier: config
+            .as_ref()
+            .zip(news_model)
+            .map(|(config, model)| Classifier::new(config, model)),
+        predictor: config.as_ref().map(predictor),
+    };
+    let mut result = Ok(());
+    for domain in domains {
+        if let Err(error) = collector.run(domain).await {
+            tracing::error!(?domain, %error, "run failed");
+            result = Err(error);
+        }
+    }
+    result
+}
+
 /// Without keys, which these sources do not need, and without the closes in the
 /// store, so the figures that come from them are left out. The headlines are not
 /// classified.
-async fn print_once(client: &reqwest::Client) -> Result<(), Error> {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
+async fn print_once(client: &reqwest::Client, arguments: &[String]) -> Result<(), Error> {
     let (keys, now, mut report) = (Keys::default(), Timestamp::now(), Report::default());
-    let items: Vec<Item> = match arguments.as_slice() {
+    let items: Vec<Item> = match arguments {
         [domain] if domain == "price" => {
             let collected = price::fetch(client, &keys, 1).await;
             let items = price::items(collected, now, &mut report)?;
@@ -139,8 +194,9 @@ async fn print_once(client: &reqwest::Client) -> Result<(), Error> {
         }
         [domain] if domain == "prediction" => {
             let config = aws_config::load_from_env().await;
-            let snapshots = Dynamo::new(&config, variable("DYNAMODB_TABLE_PREFIX")?);
-            let context = prediction::context(&snapshots).await;
+            let tables = variable("DYNAMODB_TABLE_PREFIX")?;
+            let store = Store::Dynamo(Dynamo::new(&config, tables));
+            let context = prediction::context(&store).await;
             println!("{}", context?.prompt());
             return Ok(());
         }

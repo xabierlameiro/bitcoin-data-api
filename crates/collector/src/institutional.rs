@@ -8,7 +8,7 @@ use domain::stored::{FlowSource, LastSession};
 use jiff::Timestamp;
 use reqwest::Client;
 use sources::{SourceError, binance, coinalyze, cryptoetf};
-use store::{Dynamo, Table};
+use store::{Store, Table};
 
 use crate::keys::Keys;
 use crate::{Item, Report};
@@ -153,11 +153,7 @@ pub fn item(
     Item::new(Table::Institutional, &snapshot, None).map(Some)
 }
 
-pub async fn run(
-    client: &Client,
-    keys: &Keys,
-    store: &Dynamo,
-) -> Result<Report, serde_json::Error> {
+pub async fn run(client: &Client, keys: &Keys, store: &Store) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
     let (collected, last) = tokio::join!(fetch(client, keys, now), store.last_session());

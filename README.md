@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/xabierlameiro/bitcoin-data-api/actions/workflows/ci.yml/badge.svg)](https://github.com/xabierlameiro/bitcoin-data-api/actions/workflows/ci.yml)
 
-Self-hosted Bitcoin data API in Rust, for AWS Lambda and DynamoDB: price, ETF
-flows, macro, on-chain and derivatives in one JSON document. Every figure names
+Self-hosted Bitcoin data API in Rust, for AWS Lambda and DynamoDB or for one
+machine with SQLite: price, ETF flows, macro, on-chain and derivatives in one JSON document. Every figure names
 its source, or says why it is missing.
 
 It feeds the Bitcoin window of
@@ -64,7 +64,7 @@ types made from that schema.
 flowchart LR
   S[Public sources] --> C[collector]
   B[Bedrock] <--> C
-  C --> D[(DynamoDB)]
+  C --> D[(DynamoDB or SQLite)]
   D --> A[api]
   A --> J[One JSON document]
 ```
@@ -79,7 +79,7 @@ asks for outside is the Fear & Greed index.
 | ----------- | -------------------------------------------------------------- |
 | `domain`    | What the figures mean: rules, indicators, the document. No I/O |
 | `sources`   | One module per upstream: the request and what its answer means |
-| `store`     | Reads from DynamoDB or from a fixture, and writes              |
+| `store`     | DynamoDB, SQLite and the fixtures                              |
 | `api`       | HTTP, token, cache, Fear & Greed                               |
 | `collector` | Reads the upstreams of one domain and stores the items         |
 
@@ -119,6 +119,33 @@ Once a day a language model is given the stored figures and gives a price for 7,
 record next to two baselines: always saying the same direction, and assuming that
 the price does not move. In the author's copy it has beaten neither so far, which
 is the reason to show them.
+
+## Run it on one machine
+
+Without AWS, the collectors store in a SQLite file and the API reads it:
+
+```bash
+cargo run --release -p collector -- --database btc.sqlite price onchain options macro news institutional
+```
+
+```bash
+API_TOKEN=<32 characters or more> cargo run --release -p api -- --database btc.sqlite
+```
+
+Something has to call the collectors. With cron, as often as the template does:
+
+```cron
+*/5 * * * *  collector --database btc.sqlite price
+*/10 * * * * collector --database btc.sqlite news
+0 * * * *    collector --database btc.sqlite onchain options macro
+0 6,23 * * * collector --database btc.sqlite institutional
+```
+
+The API answers only on that machine, at `127.0.0.1:8787`. The keys of the sources
+are environment variables, with the names of the table below. Two things need
+Bedrock, and so AWS credentials: the classes of the headlines, with `NEWS_MODEL_ID`,
+and the forecast, which is the domain `prediction`. Without them both are missing
+and the rest is the same.
 
 ## See what a collector reads
 
@@ -197,9 +224,10 @@ aws cloudformation describe-stacks --stack-name btc --query "Stacks[0].Outputs" 
 aws secretsmanager get-secret-value --secret-id btc/api-token --query SecretString --output text
 ```
 
-The first run of the price brings 999 daily closes, enough for every average. The
-rest of the history and the record of the forecast start empty and grow with the
-schedules, so most figures take an hour to appear and the forecast a day.
+The first run of the price brings 999 daily closes, enough for every average, and
+the one of the network 90 days of MVRV and exchange flows. The same runs fill in
+what an outage leaves out. The rest of the history and the record of the forecast
+start empty and grow with the schedules, so most figures take an hour to appear and the forecast a day.
 
 These parameters of the template are off by default:
 
@@ -213,8 +241,8 @@ Deleting the stack keeps the tables, and their names stay taken. To deploy again
 delete them, or give the new stack another `Prefix`. The two secrets also keep their
 names until their recovery window ends.
 
-There is no deploy workflow yet. For one of your own without stored keys,
-[`deploy/github-role.yaml`](deploy/github-role.yaml) has the role: only the main
+The CI can update the code after the checks pass on `main`, without stored keys.
+[`deploy/github-role.yaml`](deploy/github-role.yaml) has the role for it: only the main
 branch of the repository you name can use it, and only to change the code of the
 two functions. The account needs GitHub's
 [OIDC provider](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
@@ -223,6 +251,10 @@ first.
 ```bash
 aws cloudformation deploy --template-file deploy/github-role.yaml --stack-name btc-github --parameter-overrides Repository=<owner>/<name> --capabilities CAPABILITY_NAMED_IAM
 ```
+
+Then, in the settings of your repository, put the `RoleArn` it gives in the secret
+`DEPLOY_ROLE_ARN` and the region in the variable `AWS_REGION`. With another prefix,
+also the variable `PREFIX`. Without them that job does not run.
 
 ## Sources and licences
 

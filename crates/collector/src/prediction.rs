@@ -7,7 +7,7 @@ use domain::collected::{FORECASTS, stamp};
 use domain::prediction::{Context, Forecast, PROMPT_VERSION, SYSTEM};
 use jiff::Timestamp;
 use serde::Serialize;
-use store::{Dynamo, Store, Table, WriteError};
+use store::{Store, Table, WriteError};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -122,8 +122,8 @@ pub fn item(
     Ok(Item::new(Table::Predictions, &prediction, None)?)
 }
 
-pub async fn context(store: &Dynamo) -> Result<Context, PredictError> {
-    let inputs = Store::Dynamo(store.clone()).inputs().await;
+pub async fn context(store: &Store) -> Result<Context, PredictError> {
+    let inputs = store.inputs().await;
     Context::new(&inputs, Timestamp::now()).ok_or(PredictError::NoPrice)
 }
 
@@ -133,7 +133,7 @@ pub fn model(config: &aws_config::SdkConfig, id: Option<String>) -> Model {
 
 /// A failure is an error and not a line in the report: there is one run a day,
 /// and Lambda tries again the ones that end in error.
-pub async fn run(model: &Model, store: &Dynamo) -> Result<Report, PredictError> {
+pub async fn run(model: &Model, store: &Store) -> Result<Report, PredictError> {
     let context = context(store).await?;
     let asked_at = Instant::now();
     let answer = model.ask(question(&context)).await?;

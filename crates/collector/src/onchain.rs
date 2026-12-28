@@ -1,14 +1,18 @@
 //! The network every hour: mempool, miners, exchange flows and valuation.
 
+use std::collections::HashSet;
+
 use domain::calendar::unbroken;
-use domain::collected::{NETWORK, OnchainSnapshot, stamp};
+use domain::collected::{NETWORK, OnchainDay, OnchainSnapshot, stamp};
 use domain::onchain::{hash_ribbon, mean_close, puell_multiple};
 use domain::stored::{CoinmetricsStatus, ExchangeFlowStatus};
-use jiff::Timestamp;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
+use jiff::{SignedDuration, Timestamp};
 use reqwest::Client;
 use sources::mempool_space::{self, Fees, HashRate, Mempool, Retarget, Rewards};
 use sources::{SourceError, coingecko, coinmetrics};
-use store::{Dynamo, Table, expires_in_days};
+use store::{Store, Table, expires_in_days};
 
 use crate::keys::Keys;
 use crate::{Item, Report, SNAPSHOT_DAYS, recent};
@@ -129,11 +133,50 @@ pub fn item(
     Item::new(Table::Onchain, &snapshot, Some(expires)).map(Some)
 }
 
-pub async fn run(
-    client: &Client,
-    keys: &Keys,
-    store: &Dynamo,
-) -> Result<Report, serde_json::Error> {
+/// The days of Coin Metrics that no snapshot has, as after an outage or on the
+/// first run. A day already out of the history is left out.
+pub fn missing_days(
+    days: &[coinmetrics::Day],
+    stored: &HashSet<Date>,
+    now: Timestamp,
+) -> Result<Vec<Item>, serde_json::Error> {
+    let oldest = history_start(now);
+    let ended = |day: &coinmetrics::Day| {
+        let next = day.date.tomorrow().ok()?.to_zoned(TimeZone::UTC).ok()?;
+        Some(next.timestamp() - SignedDuration::from_millis(1))
+    };
+    days.iter()
+        .filter(|day| !stored.contains(&day.date))
+        .filter_map(|day| Some((day, ended(day).filter(|at| *at > oldest)?)))
+        .map(|(day, at)| {
+            let row = OnchainDay {
+                metric: NETWORK,
+                timestamp: stamp(at),
+                source: "coinmetrics",
+                coinmetrics_as_of: day.date.to_string(),
+                coinmetrics_status: CoinmetricsStatus::Ok,
+                mvrv: day.mvrv,
+                exchange_netflow_24h_btc: day.netflow,
+                exchange_flow_status: match day.netflow {
+                    Some(_) => ExchangeFlowStatus::Ok,
+                    None => ExchangeFlowStatus::Withheld,
+                },
+                exchange_reserve_btc: day.reserve,
+            };
+            Item::new(
+                Table::Onchain,
+                &row,
+                Some(expires_in_days(at, SNAPSHOT_DAYS)),
+            )
+        })
+        .collect()
+}
+
+fn history_start(now: Timestamp) -> Timestamp {
+    now - SignedDuration::from_hours(24 * SNAPSHOT_DAYS)
+}
+
+pub async fn run(client: &Client, keys: &Keys, store: &Store) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
     let (collected, closes) = tokio::join!(fetch(client, keys), store.daily_closes(CLOSES));
@@ -142,8 +185,26 @@ pub async fn run(
         .iter()
         .map(|(_, close)| *close)
         .collect();
-    if let Some(item) = item(collected, &closes, now, &mut report)? {
-        report.write(store, "onchain", &item).await;
+    let days = collected
+        .coinmetrics
+        .as_ref()
+        .map_or_else(|_| Vec::new(), |metrics| metrics.days.clone());
+    let Some(item) = item(collected, &closes, now, &mut report)? else {
+        return Ok(report);
+    };
+    report.write(store, "onchain", &item).await;
+    // After the snapshot: until there is one, a past day would pass for the newest.
+    if report.written.is_empty() {
+        return Ok(report);
+    }
+    let stored = store.valued_days(stamp(history_start(now))).await;
+    if let Some(stored) = report.kept("valued_days", stored) {
+        let missing = missing_days(&days, &stored, now)?;
+        let missing: Vec<_> = missing
+            .into_iter()
+            .map(|item| ("onchain_history", item))
+            .collect();
+        report.write_all(store, &missing).await;
     }
     Ok(report)
 }

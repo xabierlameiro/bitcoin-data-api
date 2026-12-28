@@ -8,7 +8,7 @@ use jiff::{SignedDuration, Timestamp};
 use reqwest::Client;
 use serde_json::Value;
 use sources::gdelt;
-use store::{Dynamo, ReadError, Table, expires_in_days};
+use store::{ReadError, Store, Table, expires_in_days};
 use uuid::Uuid;
 
 use crate::classifier::Classifier;
@@ -127,10 +127,11 @@ pub fn items(
 
 pub async fn run(
     client: &Client,
-    classifier: &Classifier,
-    store: &Dynamo,
+    classifier: Option<&Classifier>,
+    store: &Store,
 ) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
+    let model_id = classifier.map_or("", |classifier| classifier.model.id.as_str());
     let now = Timestamp::now();
     // Without knowing what is there, a headline could be repeated.
     let stored = stored(store, now - LOOKED_BACK).await;
@@ -146,14 +147,17 @@ pub async fn run(
         .map(|draft| &draft.item)
         .filter(|item| item.classification.is_none())
         .collect();
-    let (scores, result) = classifier.classify(&unclassified).await;
+    let (scores, result) = match classifier {
+        Some(classifier) => classifier.classify(&unclassified).await,
+        None => (HashMap::new(), Ok(())),
+    };
     report.kept("classifier", result);
     tracing::info!(
         pending = unclassified.len(),
         classified = scores.len(),
         "headlines read"
     );
-    for item in items(drafts, scores, &classifier.model.id, Timestamp::now())? {
+    for item in items(drafts, scores, model_id, Timestamp::now())? {
         report.write(store, "headlines", &item).await;
     }
     report.written.dedup();
@@ -161,9 +165,9 @@ pub async fn run(
     Ok(report)
 }
 
-async fn stored(store: &Dynamo, since: Timestamp) -> Result<Vec<Value>, ReadError> {
+async fn stored(store: &Store, since: Timestamp) -> Result<Vec<Value>, ReadError> {
     let since = format!("{since:.3}");
-    let of = |publisher| store.headlines(publisher, since.clone());
+    let of = |publisher| store.headlines_since(publisher, since.clone());
     let pages = try_join_all(outlets().into_iter().map(of)).await?;
     Ok(pages.into_iter().flatten().collect())
 }

@@ -13,7 +13,7 @@ use reqwest::Client;
 use sources::{
     SourceError, bls, ecb, federal_reserve, national_bank_of_ukraine, new_york_fed, treasury,
 };
-use store::{Dynamo, Table, expires_in_days};
+use store::{Store, Table, expires_in_days};
 
 use crate::keys::Keys;
 use crate::{Item, Report, SNAPSHOT_DAYS, recent};
@@ -102,11 +102,7 @@ pub fn item(
     Item::new(Table::Macro, &snapshot, Some(expires)).map(Some)
 }
 
-pub async fn run(
-    client: &Client,
-    keys: &Keys,
-    store: &Dynamo,
-) -> Result<Report, serde_json::Error> {
+pub async fn run(client: &Client, keys: &Keys, store: &Store) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let now = Timestamp::now();
     let (collected, closes, last) = tokio::join!(

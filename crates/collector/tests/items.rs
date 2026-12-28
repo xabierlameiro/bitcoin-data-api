@@ -168,6 +168,34 @@ fn the_network_is_stored() {
 }
 
 #[test]
+fn only_the_days_that_no_snapshot_has_are_filled_in() {
+    let day = |date: &str, netflow| coinmetrics::Day {
+        date: date.parse().unwrap(),
+        mvrv: 1.4,
+        netflow,
+        reserve: 2_600_000.0,
+    };
+    let days = [
+        day("2026-09-22", Some(1.0)),
+        day("2026-09-23", Some(2.0)),
+        day("2026-12-19", None),
+        day("2026-12-20", Some(4.0)),
+    ];
+    let stored = ["2026-12-20".parse().unwrap()].into();
+    let items = onchain::missing_days(&days, &stored, NOW.parse().unwrap()).unwrap();
+    // The first one is over 90 days old.
+    let seen: Vec<_> = items.iter().map(|item| &item.body["timestamp"]).collect();
+    assert_eq!(
+        seen,
+        ["2026-09-23T23:59:59.999Z", "2026-12-19T23:59:59.999Z"]
+    );
+    assert_eq!(items[0].body["exchange_netflow_24h_btc"], 2.0);
+    assert_eq!(items[1].body["exchange_flow_status"], "withheld");
+    assert!(items[1].body.get("exchange_netflow_24h_btc").is_none());
+    assert_eq!(items[0].expires, Some(1_797_983_999));
+}
+
+#[test]
 fn an_onchain_source_down_costs_only_its_figures() {
     let (collected, _) = recorded_onchain();
     let (item, report) = onchain_item(

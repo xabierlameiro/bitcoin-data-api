@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use reqwest::Client;
 use sources::binance_options::{self, Mark};
 use sources::{SourceError, binance};
-use store::{Dynamo, Table, expires_in_days};
+use store::{Store, Table, expires_in_days};
 
 use crate::{Item, Report, SNAPSHOT_DAYS};
 
@@ -53,7 +53,7 @@ pub fn items(
     Ok(items)
 }
 
-pub async fn run(client: &Client, store: &Dynamo) -> Result<Report, serde_json::Error> {
+pub async fn run(client: &Client, store: &Store) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     let collected = fetch(client).await;
     for (name, item) in items(collected, Timestamp::now(), &mut report)? {
