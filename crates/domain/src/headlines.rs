@@ -7,11 +7,10 @@ use crate::stored::Direction;
 
 /// The outlets whose headlines are kept, by the site they are on: most of what
 /// GDELT reads is not written for someone who follows the price.
-const OUTLETS: [(&str, &str); 15] = [
+const OUTLETS: [(&str, &str); 14] = [
     ("bravenewcoin.com", "Brave New Coin"),
     ("businesstimes.com.sg", "The Business Times"),
     ("cnbc.com", "CNBC"),
-    ("econotimes.com", "EconoTimes"),
     ("hedgeweek.com", "Hedgeweek"),
     ("hindustantimes.com", "Hindustan Times"),
     ("ibtimes.co.uk", "International Business Times"),
